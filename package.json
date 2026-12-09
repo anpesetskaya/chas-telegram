@@ -1,0 +1,26 @@
+{
+  "name": "chas-telegram",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "wrangler dev",
+    "build": "node build.mjs --preview",
+    "test": "node --test",
+    "format": "prettier --write \"{app,server,test}/**/*.{js,css}\" \"*.mjs\"",
+    "kv": "wrangler kv namespace create TIMERS --binding TIMERS --update-config",
+    "deploy": "wrangler deploy",
+    "token": "wrangler secret put BOT_TOKEN",
+    "bot": "node setup.mjs"
+  },
+  "devDependencies": {
+    "prettier": "^3.0.0",
+    "wrangler": "^4.0.0"
+  },
+  "prettier": {
+    "printWidth": 120,
+    "singleQuote": true
+  }
+}
