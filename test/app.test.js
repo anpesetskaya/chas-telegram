@@ -15,6 +15,7 @@ const make = (type, rate, tasks) => {
   const blank = { pid: 'p', plan: 0, done: false, doneAt: null, rate: null, desc: '', tags: '' };
   a.state = {
     ...a.state,
+    ints: [],
     projects: [{ id: 'p', name: 'П', type, rate, tags: '' }],
     tasks: tasks.map((t, i) => ({ id: 't' + i, name: 'З' + i, ...blank, ...t })),
   };
@@ -78,4 +79,125 @@ test('текст читается в каждом оттенке', () => {
           r = (x + 0.05) / (y + 0.05);
         assert.ok(r >= 4.5, `${theme} ${shade}: ${p} = ${r.toFixed(2)}`);
       }
+});
+
+// Сценарии через те же кнопки, что нажимает человек
+const last = (a) => a.renderVals().keys;
+const work = (a, tid, h, r) =>
+  a.state.ints.push({ id: 'i' + Math.random(), tid, s: Date.now() - (h + 0.1) * H, e: Date.now() - 0.1 * H, r });
+const edit = (a, change) => {
+  const p = a.state.projects[0];
+  a.put({
+    screen: 'projectForm',
+    stack: ['projects'],
+    form: { kind: 'p', id: p.id, name: p.name, type: p.type, rate: String(p.rate), tags: '', ...change },
+  });
+  last(a)[0].on();
+};
+const finish = (a, tid) => {
+  a.put({ screen: 'timer', selP: 'p', selT: tid, dlg: 'finish' });
+  a.renderVals().dl.ok();
+};
+test('почасовой проект стал проектом за сумму: доход не удваивается', () => {
+  const a = make('hour', 40, [{}]);
+  work(a, 't0', 10, 40);
+  edit(a, { type: 'fixed', rate: '1000' });
+  finish(a, 't0');
+  near(a.earn(a.state, 'p', 1e9), 1000);
+});
+test('сданная почасовая работа не пропадает при смене оплаты', () => {
+  const a = make('hour', 40, [{ done: true, doneAt: Date.now(), paid: 0 }, {}]);
+  work(a, 't0', 10, 40);
+  edit(a, { type: 'fixed', rate: '1000' });
+  near(a.earn(a.state, 'p', 1e9), 400);
+  finish(a, 't1');
+  near(a.earn(a.state, 'p', 1e9), 1000);
+});
+test('пересчёт записанного времени только по галочке', () => {
+  const a = make('hour', 40, [{}]);
+  work(a, 't0', 5, 40);
+  edit(a, { rate: '60' });
+  near(a.earn(a.state, 'p', 1e9), 200);
+  edit(a, { rate: '80', re: true });
+  near(a.earn(a.state, 'p', 1e9), 400);
+});
+test('сумма сданного проекта исправляется', () => {
+  const a = make('fixed', 1000, [{ done: true, doneAt: Date.now(), paid: 1000 }]);
+  edit(a, { rate: '1500' });
+  near(a.earn(a.state, 'p', 1e9), 1500);
+});
+test('задача без названия получает заказчика и его оплату', () => {
+  for (const [type, rate, want] of [
+    ['hour', 100, 100],
+    ['task', 300, 300],
+  ]) {
+    const a = make('hour', 40, [{ skip: true }]);
+    a.state.projects[0].name = T.qP[0];
+    a.state.projects.push({ id: 'b', name: 'Банк', client: 'Банк', type, rate, tags: '' });
+    work(a, 't0', 1, 40);
+    a.put({
+      screen: 'timer',
+      selP: 'p',
+      selT: 't0',
+      sheet: 'who',
+      who: { task: 'Сайт', client: 'банк', pid: 'p', edit: 't0' },
+    });
+    last(a)[0].on();
+    assert.equal(a.state.selP, 'b');
+    finish(a, 't0');
+    near(a.earn(a.state, 'b', 1e9), want);
+  }
+});
+test('«Начать» запускает секундомер, идущая сессия видна в истории и в проверке пересечений', () => {
+  const a = make('hour', 40, [{}]);
+  a.put({ screen: 'timer', selP: 'p', selT: 't0', sheet: 'pickT', run: null });
+  last(a)[0].on();
+  a.put({ who: { ...a.state.who, task: 'Визитка' } });
+  last(a)[0].on();
+  assert.equal(a.state.run, 'running');
+  a.put({ segS: Date.now() - 2 * H, curT: a.state.selT });
+  assert.equal(a.renderVals().hist.rows.length, 1);
+  const v = new Date(Date.now() - H),
+    hm = (d) => d.toTimeString().slice(0, 5);
+  if (v.getDate() === new Date(v - 0.5 * H).getDate()) {
+    const d = `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, '0')}-${String(v.getDate()).padStart(2, '0')}`;
+    a.put({ sheet: 'time', iv: { id: null, tid: a.state.selT, date: d, s: hm(new Date(v - 0.5 * H)), e: hm(v) } });
+    assert.ok(a.renderVals().iv.hit);
+  }
+});
+test('смена ставки по умолчанию не трогает проекты, удаление последнего не возвращает знакомство', () => {
+  const a = make('hour', 80, [{}]);
+  a.put({ seen: true, screen: 'profile' });
+  a.renderVals().openRate();
+  a.put({ rt: { ...a.state.rt, val: '50' } });
+  last(a)[0].on();
+  assert.equal(a.state.projects[0].rate, 80);
+  assert.equal(a.state.def, 50);
+  a.put({ projects: [], tasks: [], screen: 'timer' });
+  assert.equal(a.renderVals().first, false);
+});
+test('время до создания задачи не попадает в сегодня, 1,000 в английском это тысяча', () => {
+  const a = make('hour', 40, []);
+  a.put({
+    screen: 'taskForm',
+    stack: ['projects'],
+    form: {
+      kind: 't',
+      id: null,
+      pid: 'p',
+      name: 'Старая',
+      desc: '',
+      tags: '',
+      rate: '',
+      plan: '',
+      spent: '30',
+      done: false,
+    },
+  });
+  last(a)[0].on();
+  near(a.earn(a.state, 'p', 1e9), 1200);
+  near(a.bank(a.state), 0);
+  a.put({ lang: 'en' });
+  edit(a, { rate: '1,000' });
+  assert.equal(a.state.projects[0].rate, 1000);
 });
