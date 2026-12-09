@@ -1,0 +1,372 @@
+<div style="position:relative;height:100%;background:var(--bg);color:var(--ink);color-scheme:var(--scheme);font-size:16px;line-height:1.4">
+  <main inert="{{modal}}" style="height:100%;display:flex;flex-direction:column">
+    <sc-if value="{{is.projects}}">
+      <div class="page">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h1 class="h1">{{t.projects}}</h1>
+          <sc-if value="{{hasProjects}}">
+            <button onClick="{{newProject}}" aria-label="{{t.createProject}}" style="width:44px;height:44px;border:0;border-radius:12px;background:var(--acc);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none"><svg width="22" height="22" viewBox="0 0 22 22" stroke="var(--onAcc)" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M11 4v14M4 11h14"></path></svg></button>
+        </sc-if></div>
+        <sc-if value="{{noProjects}}">
+          <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:0 16px 40px">
+            <svg width="216" height="112" viewBox="0 0 216 112" aria-hidden="true" fill="none" stroke="var(--fld)" stroke-width="2" stroke-dasharray="6 6"><rect x="4" y="6" width="104" height="26" rx="7"></rect><rect x="76" y="43" width="136" height="26" rx="7"></rect><rect x="4" y="80" width="64" height="26" rx="7"></rect></svg>
+            <h2 class="h2" style="margin-top:16px">{{t.noProjects}}</h2>
+            <p style="margin:0 0 12px;color:var(--mut);font-size:16px;line-height:1.4">{{t.noProjectsText}}</p>
+            <button class="btn gold" onClick="{{newProject}}" style="width:100%">{{t.createProject}}</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{hasProjects}}">
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <sc-for list="{{plist}}" as="p">
+              <button onClick="{{p.open}}" style="display:flex;flex-direction:column;gap:12px;width:100%;box-sizing:border-box;padding:16px;border:0;border-radius:16px;background:var(--sur);color:var(--ink);text-align:left;cursor:pointer;font-size:16px;line-height:1.4">
+                <span style="display:flex;flex-direction:column;gap:4px"><span style="font:600 18px/1.3 'Golos Text',sans-serif">{{p.name}}</span><span class="note">{{p.rateText}}</span></span>
+                <span style="display:flex;align-items:baseline;justify-content:space-between;gap:12px"><span class="note">{{p.count}}, {{p.time}}</span><span style="white-space:nowrap;font:700 18px/1.2 'Golos Text',sans-serif;font-variant-numeric:tabular-nums">{{p.money}}</span></span>
+              </button>
+            </sc-for>
+          </div>
+          <button class="row" onClick="{{openLoose}}" style="background:var(--tint);border-radius:16px;flex:none"><span style="flex:1">{{t.loose}}</span><span class="note">{{looseInfo}}</span></button>
+        </sc-if>
+      </div>
+    </sc-if>
+    <sc-if value="{{is.project}}">
+      <div class="page">
+        <div style="display:flex;flex-direction:column;gap:8px"><h1 class="h1">{{pr.name}}</h1>
+          <div class="note">{{pr.rateText}}</div>
+          <sc-if value="{{pr.hasTags}}">
+            <div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{pr.tagList}}" as="g">
+                <span style="padding:5px 10px;border-radius:8px;background:var(--tint);font-size:14px;line-height:1.3">{{g.n}}</span>
+            </sc-for></div>
+        </sc-if></div>
+        <div class="cols"><div class="stat"><span class="num">{{pr.time}}</span><span class="note">{{t.totalTime}}</span></div>
+          <div class="stat"><span class="num">{{pr.money}}</span><span class="note">{{t.income}}</span></div></div>
+        <sc-if value="{{pr.hasWip}}">
+          <p style="margin:-6px 0 0;color:var(--mut);font-size:14px;line-height:1.35">{{pr.wip}}</p>
+        </sc-if>
+        <sc-if value="{{pr.hasTasks}}">
+          <div class="group">
+            <sc-for list="{{tlist}}" as="k">
+              <button class="row" onClick="{{k.open}}" style="min-height:68px"><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font-weight:600;overflow-wrap:anywhere">{{k.name}}</span><span class="note">{{k.time}}</span></span><span style="flex:none;padding:5px 10px;border-radius:8px;background:{{k.bg}};color:{{k.ink}};font-size:14px;line-height:1.3">{{k.status}}</span></button>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{pr.noTasks}}">
+          <div style="display:flex;flex-direction:column;gap:8px;padding:40px 16px;text-align:center"><h2 class="h2">{{t.noTasks}}</h2>
+            <p class="lead">{{t.noTasksText}}</p></div>
+        </sc-if>
+        <sc-if value="{{pr.real}}">
+          <div style="display:flex;gap:8px"><button class="btn soft" onClick="{{editProject}}" style="flex:1">{{t.edit}}</button>
+            <button class="btn danger" onClick="{{askDelProject}}" style="flex:1">{{t.del}}</button></div>
+        </sc-if>
+      </div>
+    </sc-if>
+    <sc-if value="{{is.projectForm}}">
+      <div class="page">
+        <h1 class="h1">{{f.title}}</h1>
+        <label class="label">{{t.name}}<input class="field" value="{{f.name}}" onChange="{{f.onName}}" placeholder="{{t.projectPh}}" style="border-color:{{f.nameLine}}"></label>
+        <sc-if value="{{f.nameErr}}">
+          <div class="err" role="alert">{{t.needName}}</div>
+        </sc-if>
+        <label class="label">{{t.client}}<input class="field" value="{{f.client}}" onChange="{{f.onClient}}" placeholder="{{t.clientPh}}"></label>
+        <div class="stack"><div class="note">{{t.payment}}</div>
+          <div class="seg"><sc-for list="{{f.types}}" as="o">
+              <button class="seg-btn" onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="background:{{o.bg}};color:{{o.ink}}">{{o.label}}</button>
+          </sc-for></div>
+          <div class="note">{{f.typeHint}}</div></div>
+        <label class="label">{{f.rateLabel}}<input class="field" value="{{f.rate}}" onChange="{{f.onRate}}" inputmode="decimal" placeholder="0" style="border-color:{{f.rateLine}}"></label>
+        <sc-if value="{{f.rateErr}}">
+          <div class="err" role="alert">{{t.badNumber}}</div>
+        </sc-if>
+        <label class="label">{{t.tags}}<input class="field" value="{{f.tags}}" onChange="{{f.onTags}}" placeholder="{{t.tagsPh}}"></label>
+      </div>
+    </sc-if>
+    <sc-if value="{{is.taskForm}}">
+      <div class="page">
+        <h1 class="h1">{{f.title}}</h1>
+        <label class="label">{{t.name}}<input class="field" value="{{f.name}}" onChange="{{f.onName}}" placeholder="{{t.taskPh}}" style="border-color:{{f.nameLine}}"></label>
+        <sc-if value="{{f.nameErr}}">
+          <div class="err" role="alert">{{t.needName}}</div>
+        </sc-if>
+        <label class="label">{{t.desc}}<textarea class="field" value="{{f.desc}}" onChange="{{f.onDesc}}" rows="2" style="padding:12px 14px;resize:none"></textarea></label>
+        <label class="label">{{t.tags}}<input class="field" value="{{f.tags}}" onChange="{{f.onTags}}" placeholder="{{t.tagsPh}}"></label>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end">
+          <label class="label">{{t.plan}}<input class="field" value="{{f.plan}}" onChange="{{f.onPlan}}" inputmode="decimal" placeholder="0" style="border-color:{{f.planLine}}"></label>
+          <sc-if value="{{f.isNew}}">
+            <label class="label">{{t.spent}}<input class="field" value="{{f.spent}}" onChange="{{f.onSpent}}" inputmode="decimal" placeholder="0" style="border-color:{{f.spentLine}}"></label>
+          </sc-if>
+          <sc-if value="{{f.rateOnRight}}">
+            <label class="label">{{f.rateLabel}}<input class="field" value="{{f.rate}}" onChange="{{f.onRate}}" inputmode="decimal" placeholder="{{f.ratePh}}" style="border-color:{{f.rateLine}}"></label>
+          </sc-if>
+        </div>
+        <sc-if value="{{f.rateBelow}}">
+          <label class="label">{{f.rateLabel}}<input class="field" value="{{f.rate}}" onChange="{{f.onRate}}" inputmode="decimal" placeholder="{{f.ratePh}}" style="border-color:{{f.rateLine}}"></label>
+        </sc-if>
+        <sc-if value="{{f.rateErr}}">
+          <div class="err" role="alert">{{t.badNumber}}</div>
+        </sc-if>
+        <div class="stack"><div class="note">{{t.status}}</div>
+          <div class="seg"><sc-for list="{{f.statuses}}" as="o">
+              <button class="seg-btn" onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="background:{{o.bg}};color:{{o.ink}}">{{o.label}}</button>
+        </sc-for></div></div>
+        <sc-if value="{{f.isEdit}}">
+          <button class="row solo" onClick="{{openHistory}}"><span style="flex:1">{{t.history}}</span><span class="note">{{f.fact}}</span><svg width="9" height="16" viewBox="0 0 9 16" fill="none" stroke="var(--mut)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M1.500 2l6 6l-6 6"></path></svg></button>
+          <button class="btn danger" onClick="{{askDelTask}}" style="flex:none">{{t.delTask}}</button>
+        </sc-if>
+      </div>
+    </sc-if>
+    <sc-if value="{{is.history}}">
+      <div class="page">
+        <div class="stack"><h1 class="h1">{{t.history}}</h1>
+          <div class="note">{{hist.name}}</div></div>
+        <div class="stat"><span class="num">{{hist.total}}</span><span class="note">{{t.totalTask}}</span></div>
+        <sc-if value="{{hist.has}}">
+          <div class="group"><sc-for list="{{hist.rows}}" as="i">
+              <button class="row" onClick="{{i.edit}}"><span style="width:84px;flex:none;color:var(--mut);font-size:14px;line-height:1.35">{{i.day}}</span><span style="flex:1">{{i.range}}</span><span class="note">{{i.dur}}</span></button>
+          </sc-for></div>
+        </sc-if>
+        <sc-if value="{{hist.none}}">
+          <p style="margin:24px 0;text-align:center;color:var(--mut);font-size:16px;line-height:1.4">{{t.noIntervals}}</p>
+        </sc-if>
+      </div>
+    </sc-if>
+    <sc-if value="{{is.timer}}">
+      <sc-if value="{{wait}}">
+        <div role="status" class="home mid">{{t.loading}}</div>
+      </sc-if>
+      <sc-if value="{{first}}">
+        <div class="home">
+          <div class="dots" role="img" aria-label="{{ob.step}}"><sc-for list="{{ob.dots}}" as="d">
+              <span style="width:{{d.w}}px;background:{{d.bg}}"></span>
+          </sc-for></div>
+          <div class="well" data-raw="jar"></div>
+          <div class="say">
+            <sc-if value="{{ob.one}}">
+              <h1>{{t.ob1}}</h1>
+              <p>{{t.ob1x}}</p>
+              <div class="langs"><sc-for list="{{langs}}" as="o">
+                  <button onClick="{{o.pick}}" aria-pressed="{{o.on}}">{{o.label}}</button>
+              </sc-for></div>
+            </sc-if>
+            <sc-if value="{{ob.two}}">
+              <h1>{{t.qTitle}}</h1>
+              <p>{{t.qText}}</p>
+              <label class="price"><input id="quick" value="{{q.val}}" onChange="{{q.on}}" onKeydown="{{q.key}}" inputmode="decimal" aria-label="{{t.rHour}}"><span>{{t.perHour}}</span></label>
+              <sc-if value="{{q.bad}}">
+                <p role="alert">{{t.badNumber}}</p>
+              </sc-if>
+            </sc-if>
+        </div></div>
+      </sc-if>
+      <sc-if value="{{notFirst}}">
+        <div class="home">
+          <h1 class="vh">{{t.timer}}</h1>
+          <button class="swap" onClick="{{sc.next}}" aria-label="{{sc.label}}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><sc-if value="{{sc.coins}}">
+                <path d="M12 5c4.400 0 8 1.300 8 3s-3.600 3-8 3s-8-1.300-8-3s3.600-3 8-3M4 8v4c0 1.700 3.600 3 8 3s8-1.300 8-3V8M4 12v4c0 1.700 3.600 3 8 3s8-1.300 8-3v-4"></path>
+              </sc-if>
+              <sc-if value="{{sc.water}}">
+                <path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11"></path>
+          </sc-if></svg></button>
+          <button class="job" onClick="{{job}}"><span class="jn">{{tm.jobName}}</span><span class="jc">{{tm.jobSub}}</span></button>
+          <div role="timer" aria-live="off" aria-label="{{tm.clock}}" class="clock"><div><sc-for list="{{tm.digits}}" as="d">
+                <span style="width:{{d.w}}em">{{d.n}}</span>
+          </sc-for></div></div>
+          <button class="sum" onClick="{{openDay}}"><span>{{t.today}}</span><b>{{jar.sum}}</b><svg width="8" height="14" viewBox="0 0 9 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.500 2l6 6l-6 6"></path></svg></button>
+          <sc-if value="{{tm.byPlan}}">
+            <div class="plan"><div><i style="width:{{tm.bar}}%"></i></div><span>{{tm.planText}}</span></div>
+          </sc-if>
+          <sc-if value="{{tipOn}}">
+            <p class="tip">{{tip}}</p>
+          </sc-if>
+          <sc-if value="{{long}}">
+            <div role="status" class="long"><b>{{longText}}</b><button onClick="{{longFix}}">{{t.longFix}}</button>
+              <button onClick="{{longOk}}">{{t.longOk}}</button></div>
+          </sc-if>
+          <div class="well" data-raw="jar"></div>
+          <div class="ctl" data-bar>
+            <sc-if value="{{busy}}">
+              <button class="side" onClick="{{stop}}"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="4" y="4" width="14" height="14" rx="3" fill="currentColor"></rect></svg>{{t.stop}}</button>
+            </sc-if>
+            <sc-if value="{{tm.running}}">
+              <button class="go" onClick="{{pause}}">{{t.pause}}</button>
+            </sc-if>
+            <sc-if value="{{tm.paused}}">
+              <button class="go" onClick="{{start}}">{{t.resume}}</button>
+            </sc-if>
+            <sc-if value="{{tm.idle}}">
+              <button class="go" onClick="{{start}}">{{t.start}}</button>
+            </sc-if>
+            <sc-if value="{{tm.canFinish}}">
+              <button class="side" onClick="{{askFinish}}"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.500l5 5l9-11"></path></svg>{{t.ready}}</button>
+            </sc-if>
+          </div>
+        </div>
+      </sc-if>
+    </sc-if>
+    <sc-if value="{{is.stats}}">
+      <div class="page">
+        <h1 class="h1">{{t.stats}}</h1>
+        <div class="seg"><sc-for list="{{periods}}" as="o">
+            <button class="seg-btn" onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="background:{{o.bg}};color:{{o.ink}}">{{o.label}}</button>
+        </sc-for></div>
+        <div class="cols"><div class="stat"><span class="num">{{st.time}}</span><span class="note">{{t.worked}}</span></div>
+          <div class="stat"><span class="num">{{st.money}}</span><span class="note">{{t.earned}}</span></div></div>
+        <sc-if value="{{st.hasWip}}">
+          <p style="margin:-6px 0 0;color:var(--mut);font-size:14px;line-height:1.35">{{st.wip}}</p>
+        </sc-if>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h2 class="h2">{{t.top}}</h2>
+          <div class="seg" style="width:176px"><sc-for list="{{topBy}}" as="o">
+              <button class="seg-btn" onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="background:{{o.bg}};color:{{o.ink}}">{{o.label}}</button>
+        </sc-for></div></div>
+        <sc-if value="{{st.has}}">
+          <div style="display:flex;flex-direction:column;gap:14px"><sc-for list="{{st.top}}" as="p">
+              <div class="stack"><div style="display:flex;justify-content:space-between;gap:12px;font-size:14px;line-height:1.35"><span>{{p.name}}</span><span style="white-space:nowrap;font-weight:600">{{p.val}}</span></div>
+                <div style="height:10px;border-radius:3px;width:{{p.w}}%;min-width:3px;background:var(--acc)"></div></div>
+          </sc-for></div>
+        </sc-if>
+        <sc-if value="{{st.none}}">
+          <p class="lead">{{t.noStats}}</p>
+        </sc-if>
+      </div>
+    </sc-if>
+    <sc-if value="{{is.profile}}">
+      <div class="page">
+        <h1 class="h1">{{t.profile}}</h1>
+        <sc-if value="{{me.on}}">
+          <div style="display:flex;align-items:center;gap:14px"><div aria-hidden="true" style="width:52px;height:52px;border-radius:26px;background:var(--deep);color:#FFC629;display:flex;align-items:center;justify-content:center;font:700 22px/1 'Golos Text',sans-serif">{{me.ini}}</div>
+            <div style="min-width:0"><div style="font-weight:600;font-size:18px;overflow-wrap:anywhere">{{me.name}}</div>
+              <div class="note">{{me.nick}}</div></div></div>
+        </sc-if>
+        <button class="row solo" onClick="{{openRate}}"><span style="flex:1">{{t.defRate}}</span><span style="font-weight:600">{{defRate}}</span><svg width="9" height="16" viewBox="0 0 9 16" fill="none" stroke="var(--mut)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M1.500 2l6 6l-6 6"></path></svg></button>
+        <h2 class="h2">{{t.look}}</h2>
+        <div class="card" style="background:var(--sur)"><div class="opt"><span>{{t.scene}}</span><div class="seg"><sc-for list="{{scenes}}" as="o">
+                <button class="seg-btn" onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="background:{{o.bg}};color:{{o.ink}}">{{o.label}}</button>
+          </sc-for></div></div>
+          <div class="opt"><span>{{t.theme}}</span><div class="seg"><sc-for list="{{themes}}" as="o">
+                <button class="seg-btn" onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="background:{{o.bg}};color:{{o.ink}}">{{o.label}}</button>
+          </sc-for></div></div>
+          <div class="opt"><span>{{t.shade}}</span><div class="shades"><sc-for list="{{shades}}" as="o">
+                <button onClick="{{o.pick}}" aria-pressed="{{o.on}}" aria-label="{{o.label}}" title="{{o.label}}" style="border-color:{{o.ring}}"><i style="background:{{o.bg}}"></i></button>
+          </sc-for></div></div>
+          <div class="opt"><span>{{t.lang}}</span><div class="seg"><sc-for list="{{langs}}" as="o">
+                <button class="seg-btn" onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="background:{{o.bg}};color:{{o.ink}}">{{o.label}}</button>
+        </sc-for></div></div></div>
+        <h2 class="h2">{{t.signals}}</h2>
+        <div class="card" style="background:var(--sur)"><sc-for list="{{switches}}" as="o">
+            <button role="switch" aria-checked="{{o.on}}" onClick="{{o.flip}}" class="sw" style="color:var(--ink);border-color:var(--line)"><span><span>{{o.label}}</span><sc-if value="{{o.hasNote}}">
+                  <small style="color:var(--mut)">{{o.note}}</small>
+              </sc-if></span><i style="background:{{o.bg}}"><b style="background:{{o.knob}};transform:translateX({{o.x}}px)"></b></i></button>
+        </sc-for></div>
+        <sc-if value="{{canHome}}">
+          <button class="btn soft" onClick="{{addHome}}" style="flex:none">{{t.addHome}}</button>
+        </sc-if>
+        <button class="btn soft" onClick="{{openTour}}" style="flex:none">{{t.tour}}</button>
+        <p style="margin:0;color:var(--mut);font-size:14px;line-height:1.35">{{saved}}</p>
+      </div>
+    </sc-if>
+    <sc-if value="{{tabsOn}}">
+      <nav style="flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:calc(62px + var(--sb));padding-bottom:var(--sb);box-sizing:border-box;background:{{nav.bg}};border-top:1px solid {{nav.line}}">
+        <sc-for list="{{tabs}}" as="b">
+          <button onClick="{{b.go}}" aria-current="{{b.cur}}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;background:none;color:{{b.ink}};cursor:pointer;font:600 13px/1.2 'Golos Text',sans-serif"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{b.ink}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{b.d}}"></path></svg>{{b.label}}</button>
+        </sc-for>
+      </nav>
+  </sc-if></main>
+  <sc-if value="{{sheetOn}}">
+    <div style="position:absolute;inset:0;display:flex;flex-direction:column;background:rgba(8,8,20,.6)">
+      <button onClick="{{closeSheet}}" aria-label="{{t.cancel}}" style="flex:1;border:0;background:none"></button>
+      <div role="dialog" aria-modal="true" tabindex="-1" data-focus aria-label="{{sh.title}}" style="display:flex;flex-direction:column;gap:16px;max-height:88%;overflow-y:auto;box-sizing:border-box;padding:20px 16px 24px;border-radius:24px 24px 0 0;border-top:1px solid var(--fld);background:var(--sheet)">
+        <h2 class="h2">{{sh.title}}</h2>
+        <sc-if value="{{sh.list}}">
+          <sc-if value="{{sh.swap}}">
+            <p style="margin:-8px 0 0;color:var(--mut);font-size:14px;line-height:1.35">{{t.switchN}}</p>
+          </sc-if>
+          <sc-if value="{{sh.has}}">
+            <div class="group"><sc-for list="{{sh.rows}}" as="r">
+                <button class="row" onClick="{{r.pick}}"><span style="flex:1;display:flex;flex-direction:column;gap:3px"><span style="font-weight:600">{{r.name}}</span><span class="note">{{r.sub}}</span></span><sc-if value="{{r.on}}">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"></path></svg>
+                </sc-if></button>
+            </sc-for></div>
+          </sc-if>
+          <sc-if value="{{sh.none}}">
+            <p class="lead">{{t.noActive}}</p>
+          </sc-if>
+        </sc-if>
+        <sc-if value="{{sh.day}}">
+          <div class="cols"><div class="stat"><span class="num">{{day.sum}}</span><span class="note">{{t.earned}}</span></div>
+            <div class="stat"><span class="num">{{day.time}}</span><span class="note">{{t.worked}}</span></div></div>
+          <div class="stack"><div role="img" aria-label="{{t.dayTape}}" style="position:relative;height:32px;border-radius:8px;background:var(--tint);overflow:hidden"><sc-for list="{{tape}}" as="b">
+                <div style="position:absolute;top:0;bottom:0;left:{{b.l}}%;width:{{b.w}}%;min-width:4px;border-radius:4px;background:{{b.bg}}"></div>
+            </sc-for></div>
+            <div style="display:flex;justify-content:space-between;color:var(--mut);font-size:13px;line-height:1.2"><sc-for list="{{ticks}}" as="x">
+                <span>{{x.n}}</span>
+          </sc-for></div></div>
+          <sc-if value="{{day.has}}">
+            <div class="group"><sc-for list="{{day.rows}}" as="i">
+                <button class="row" onClick="{{i.edit}}"><span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-weight:600;overflow-wrap:anywhere">{{i.name}}</span><span class="note">{{i.range}}</span></span><span style="white-space:nowrap;color:var(--mut);font-size:14px;line-height:1.35">{{i.dur}}</span></button>
+            </sc-for></div>
+          </sc-if>
+          <sc-if value="{{day.none}}">
+            <p class="lead">{{t.noIntervals}}</p>
+          </sc-if>
+        </sc-if>
+        <sc-if value="{{sh.who}}">
+          <label class="label">{{t.whoTask}}<input class="field" data-first value="{{wh.task}}" onChange="{{wh.onTask}}" onKeydown="{{wh.key}}" placeholder="{{t.taskPh}}"></label>
+          <label class="label">{{t.whoClient}}<input class="field" value="{{wh.client}}" onChange="{{wh.onClient}}" onKeydown="{{wh.key}}" placeholder="{{t.clientPh}}"></label>
+          <sc-if value="{{wh.hasChips}}">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:-6px"><sc-for list="{{wh.chips}}" as="h">
+                <button onClick="{{h.pick}}" style="min-height:44px;max-width:100%;padding:0 14px;border:1px solid var(--fld);border-radius:12px;background:none;color:var(--ink);cursor:pointer;font-size:14px;line-height:1.35">{{h.n}}</button>
+            </sc-for></div>
+          </sc-if>
+          <sc-if value="{{wh.fresh}}">
+            <p style="margin:-4px 0 0;color:var(--mut);font-size:14px;line-height:1.35">{{t.whoNote}}</p>
+          </sc-if>
+        </sc-if>
+        <sc-if value="{{sh.time}}">
+          <sc-if value="{{sh.pickDay}}">
+            <label class="label">{{t.date}}<input class="field" type="date" value="{{iv.date}}" max="{{iv.max}}" onChange="{{iv.onDate}}"></label>
+          </sc-if>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px"><label class="label">{{t.from}}<input class="field" type="time" value="{{iv.s}}" onChange="{{iv.onS}}" style="border-color:{{iv.line}}"></label>
+            <label class="label">{{t.to}}<input class="field" type="time" value="{{iv.e}}" onChange="{{iv.onE}}" style="border-color:{{iv.line}}"></label></div>
+          <sc-if value="{{iv.bad}}">
+            <div class="err" role="alert">{{iv.err}}</div>
+          </sc-if>
+          <sc-if value="{{iv.good}}">
+            <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="color:var(--mut)">{{t.duration}}</span><span class="num">{{iv.dur}}</span></div>
+          </sc-if>
+          <sc-if value="{{iv.hit}}">
+            <div role="status" style="padding:10px 14px;border-radius:12px;background:var(--hot);color:#0E1B3D;font-size:14px;line-height:1.35">{{iv.hitText}}</div>
+          </sc-if>
+          <sc-if value="{{iv.over}}">
+            <div style="margin-top:-8px;color:var(--mut);font-size:14px;line-height:1.35">{{t.nextDay}}</div>
+          </sc-if>
+          <sc-if value="{{iv.old}}">
+            <button class="btn danger" onClick="{{delTime}}" style="background:none;flex:none;min-height:44px">{{t.delInterval}}</button>
+          </sc-if>
+        </sc-if>
+        <sc-if value="{{sh.rate}}">
+          <label class="label">{{t.newRate}}<input class="field" value="{{rt.val}}" onChange="{{rt.on}}" inputmode="decimal" style="border-color:{{rt.line}}"></label>
+          <sc-if value="{{rt.err}}">
+            <div class="err" role="alert">{{t.badNumber}}</div>
+          </sc-if>
+          <div class="note">{{t.applyTo}}</div>
+          <div class="group" role="radiogroup" aria-label="{{t.applyTo}}" style="margin-top:-8px"><sc-for list="{{rt.modes}}" as="o">
+              <button class="row" role="radio" aria-checked="{{o.on}}" onClick="{{o.pick}}"><span style="width:22px;height:22px;box-sizing:border-box;border-radius:11px;flex:none;background:var(--sur);border:{{o.ring}}px solid {{o.ringInk}}"></span><span style="flex:1">{{o.label}}</span></button>
+          </sc-for></div>
+          <sc-if value="{{rt.sel}}">
+            <div class="group"><sc-for list="{{rt.ps}}" as="p">
+                <label class="row"><input type="checkbox" checked="{{p.on}}" onChange="{{p.flip}}" style="width:22px;height:22px;margin:0;accent-color:var(--acc)"><span style="flex:1">{{p.name}}</span><span class="note">{{p.rate}}</span></label>
+            </sc-for></div>
+          </sc-if>
+          <div class="note">{{t.rateNote}}</div>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{dlgOn}}">
+    <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(8,8,20,.6)">
+      <div role="alertdialog" aria-modal="true" tabindex="-1" data-focus aria-label="{{dl.title}}" style="width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:22px 20px 16px;border-radius:20px;background:var(--sur)">
+        <h2 class="h2">{{dl.title}}</h2>
+        <p style="margin:0 0 10px;color:var(--mut);font-size:16px;line-height:1.4">{{dl.text}}</p>
+        <button class="btn" onClick="{{dl.ok}}" style="flex:none;background:{{dl.bg}};color:{{dl.ink}}">{{dl.okLabel}}</button>
+        <button class="btn" onClick="{{closeDlg}}" style="flex:none;background:none;color:var(--acc)">{{dl.no}}</button>
+      </div>
+    </div>
+  </sc-if>
+</div>

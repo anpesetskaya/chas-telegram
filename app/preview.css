@@ -1,0 +1,17 @@
+/* Только для предпросмотра: на широком экране показываем окно размером с телефон */
+@media (min-width: 520px) {
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #15161c !important;
+  }
+  #frame {
+    width: 400px;
+    height: min(860px, calc(100dvh - 24px));
+    border-radius: 32px;
+    box-shadow:
+      0 0 0 1px #3a3c48,
+      0 24px 60px #0008;
+  }
+}
