@@ -1128,6 +1128,7 @@ class App {
       is,
       keys,
       goBack,
+      backBar: !root || (is.timer && first),
       day,
       nav,
       openDay: set({ sheet: 'day' }),
@@ -1142,8 +1143,8 @@ class App {
       me: { on: !!who, name: who, nick: U?.username ? '@' + U.username : '', ini: [...who][0] || '' },
       switches: [
         ['sound', t.sound, '', (v) => v && clink(4)],
-        ['haptic', t.haptic, '', (v) => v && host.hit('medium')],
-        ['remind', t.remindS, host.real ? t.remindN : t.remindP, (v) => v && host.allow()],
+        ...(host.canBuzz ? [['haptic', t.haptic, '', (v) => v && host.hit('medium')]] : []),
+        ...(host.real ? [['remind', t.remindS, t.remindN, (v) => v && host.allow()]] : []),
       ].map(([k, label, note, then]) => ({
         label,
         note,

@@ -23,7 +23,8 @@ const host = (() => {
     sentT = null,
     tT = 0,
     tN = 0,
-    tone = null;
+    tone = null,
+    install = null;
 
   // ── CloudStorage: значение до 4096 символов, поэтому документ режем на части.
   // Сначала пишем части новой версии, потом заголовок, потом убираем старые: обрыв не портит данные.
@@ -96,7 +97,15 @@ const host = (() => {
       col = home
         ? [v.c.home, keys.length ? (state.sheet ? v.c.sheet : v.c.home) : v.c.hbar]
         : [v.c.bg, keys.length ? (state.sheet ? v.c.sheet : v.c.bg) : v.c.sur];
-    const id = JSON.stringify([keys.map((k) => [k.text, k.ok]), !!v.goBack, col, state.lang, v.c.scheme, state.shade]);
+    const id = JSON.stringify([
+      keys.map((k) => [k.text, k.ok]),
+      !!v.goBack,
+      v.backBar,
+      col,
+      state.lang,
+      v.c.scheme,
+      state.shade,
+    ]);
     if (id !== lastBar) {
       lastBar = id;
       if (real)
@@ -151,10 +160,9 @@ const host = (() => {
       }
       if (!real) {
         const t = el('top');
-        t.hidden = false;
-        t.style.background = col[0];
+        t.hidden = !v.backBar;
         t.style.color = home ? '#FFFFFF' : v.c.ink;
-        el('tBack').textContent = v.goBack ? v.t.backW : v.t.closeW;
+        el('tBack').textContent = v.goBack ? v.t.backW : '';
       }
     }
     if (tone !== v.c) {
@@ -213,8 +221,7 @@ const host = (() => {
         : document.documentElement.dataset.theme ||
           (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'),
     lang: () => {
-      if (!real) return 'ru';
-      const l = (H.user?.language_code || 'ru').slice(0, 2);
+      const l = ((real ? H.user?.language_code : navigator.language) || 'ru').slice(0, 2);
       return l === 'be' ? 'be' : ['ru', 'uk', 'kk'].includes(l) ? 'ru' : 'en';
     },
     paint(v, s) {
@@ -222,10 +229,13 @@ const host = (() => {
       bars(v);
       ask(v);
     },
+    canBuzz: real || (!!navigator.vibrate && matchMedia('(pointer:coarse)').matches),
     hit(k) {
+      if (!real && H.canBuzz && app.state.haptic) wrap(() => navigator.vibrate(k === 'medium' ? 18 : 8));
       if (at('6.1') && app.state.haptic) wrap(() => tg.HapticFeedback.impactOccurred(k));
     },
     good() {
+      if (!real) return H.hit('medium');
       if (at('6.1') && app.state.haptic) wrap(() => tg.HapticFeedback.notificationOccurred('success'));
     },
     tick() {
@@ -242,7 +252,8 @@ const host = (() => {
       if (at('6.9')) wrap(() => tg.requestWriteAccess());
     },
     addHome() {
-      wrap(() => tg.addToHomeScreen());
+      if (real) return wrap(() => tg.addToHomeScreen());
+      install?.prompt();
     },
     note(text) {
       const o = el('toast');
@@ -326,19 +337,21 @@ const host = (() => {
       });
       el('kMain').onclick = () => press(0);
       el('kSec').onclick = () => press(1);
-      el('tBack').onclick = () => {
-        if (H.back) return H.back();
-        const t = (k) => app.t(k);
-        el('cT').textContent = t('closedT');
-        el('cR').textContent = app.state.run === 'running' ? t('closedR') : '';
-        el('cB').textContent = t('reopen');
-        el('closed').hidden = false;
-        el('cB').focus();
-      };
-      el('cB').onclick = () => {
-        el('closed').hidden = true;
-        render();
-      };
+      el('tBack').onclick = () => H.back?.();
+      if (!real) {
+        // обычный сайт: предложить установку и попросить браузер не удалять данные
+        addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          install = e;
+          homeOk = true;
+          render();
+        });
+        addEventListener('appinstalled', () => {
+          homeOk = false;
+          render();
+        });
+        navigator.storage?.persist?.().catch(() => {});
+      }
     },
   };
   return H;

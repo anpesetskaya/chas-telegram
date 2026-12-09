@@ -241,21 +241,12 @@ const T = {
     'Бот напіша, калі секундамер ідзе больш за 8 гадзін.',
     'The bot will message you if the timer runs for more than 8 hours.',
   ],
-  remindP: [
-    'Бот напишет, если секундомер идёт больше 8 часов. В предпросмотре сообщения не приходят.',
-    'Бот напіша, калі секундамер ідзе больш за 8 гадзін. У перадпраглядзе паведамленні не прыходзяць.',
-    'The bot will message you if the timer runs for more than 8 hours. No messages are sent in this preview.',
-  ],
   addHome: ['Добавить на главный экран', 'Дадаць на галоўны экран', 'Add to home screen'],
   savedTg: [
     'Данные хранятся в облаке Telegram и откроются на всех ваших устройствах.',
     'Даныя захоўваюцца ў воблаку Telegram і адкрыюцца на ўсіх вашых прыладах.',
     'Your data is stored in Telegram cloud and opens on all your devices.',
   ],
-  closeW: ['Закрыть', 'Закрыць', 'Close'],
-  closedT: ['Приложение закрыто', 'Праграма закрыта', 'App closed'],
-  closedR: ['Секундомер продолжает считать.', 'Секундамер працягвае лічыць.', 'The timer is still counting.'],
-  reopen: ['Открыть снова', 'Адкрыць зноў', 'Open again'],
   future: ['Это время ещё не наступило', 'Гэты час яшчэ не настаў', 'That time is in the future'],
   nextDay: ['Конец на следующий день', 'Канец на наступны дзень', 'Ends the next day'],
   savedDb: [

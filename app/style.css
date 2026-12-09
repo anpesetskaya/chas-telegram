@@ -44,8 +44,8 @@ button {
   --hbtn: #1c40b5;
   --hbar: #0a2270;
   --hmut: #d3deff;
-  --st: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
-  --sb: var(--tg-safe-area-inset-bottom, 0px);
+  --st: calc(var(--tg-safe-area-inset-top, env(safe-area-inset-top, 0px)) + var(--tg-content-safe-area-inset-top, 0px));
+  --sb: var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
 }
 #frame {
   position: relative;
@@ -67,9 +67,6 @@ button {
   height: 48px;
   padding: 0 4px;
 }
-#top b {
-  font-weight: 600;
-}
 #tBack {
   min-width: 92px;
   height: 44px;
@@ -80,9 +77,6 @@ button {
   font-size: 16px;
   text-align: left;
   cursor: pointer;
-}
-#top i {
-  width: 92px;
 }
 #keys {
   flex: none;
@@ -112,34 +106,6 @@ button {
   background: #0e1b3d;
   color: #fff;
   white-space: nowrap;
-}
-#closed {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 24px;
-  background: #0a1230;
-  color: #fff;
-  text-align: center;
-}
-#closed b {
-  font-size: 22px;
-}
-#closed button {
-  margin-top: 16px;
-  min-height: 50px;
-  padding: 0 24px;
-  border: 0;
-  border-radius: 12px;
-  background: #ffc629;
-  color: #0e1b3d;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
 }
 .card {
   flex: none;
