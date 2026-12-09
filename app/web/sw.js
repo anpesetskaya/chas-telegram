@@ -19,7 +19,7 @@ self.addEventListener('activate', (e) =>
 );
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  const saved = () => caches.match(e.request, { ignoreSearch: true });
+  const saved = () => caches.match(e.request.mode === 'navigate' ? './' : e.request);
   const net = fetch(e.request).then((r) => (r.ok ? r : saved().then((x) => x || r)));
   // при очень медленной сети не ждём дольше 3 секунд
   const slow = new Promise((ok) => setTimeout(() => saved().then((x) => x && ok(x)), 3000));
