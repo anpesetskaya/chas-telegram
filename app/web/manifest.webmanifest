@@ -1,0 +1,17 @@
+{
+  "name": "Час: копилка фрилансера",
+  "short_name": "Час",
+  "description": "Секундомер фрилансера: работаете, а монетки копятся",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1442be",
+  "theme_color": "#1442be",
+  "lang": "ru",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
