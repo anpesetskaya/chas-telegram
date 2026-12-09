@@ -46,6 +46,8 @@ const render = () => {
       s.def * 8,
       v.c.coin,
       v.c.home,
+      !v.first && s.drop === 'center',
+      v.demo,
     );
   } catch (err) {
     console.warn(err);

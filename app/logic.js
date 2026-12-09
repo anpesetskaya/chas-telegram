@@ -146,6 +146,7 @@ const BASE = {
   tour: false,
   quick: null,
   seen: false,
+  drop: 'top',
   theme: null,
   lang: 'ru',
   sound: false,
@@ -1296,6 +1297,17 @@ class App {
         bad: qBad,
         line: qBad ? c.bad : c.fld,
       },
+      dropsFrom: opt(
+        [
+          ['top', t.dropTop],
+          ['center', t.dropMid],
+        ],
+        s.drop,
+        (v) => {
+          host.tick();
+          this.put({ drop: v });
+        },
+      ),
       scenes: opt(
         [
           ['coins', t.scCoins],

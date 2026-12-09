@@ -1,5 +1,5 @@
 // ── Сохранение: аккаунт Claude, копия в браузере. Правки с разных устройств сливаются по записям ──
-const SET = ['def', 'theme', 'lang', 'sound', 'haptic', 'remind', 'scene', 'shade', 'seen'],
+const SET = ['def', 'theme', 'lang', 'sound', 'haptic', 'remind', 'scene', 'shade', 'seen', 'drop'],
   RUN = ['selP', 'selT', 'run', 'base', 'baseM', 'segS', 'longOk'],
   LISTS = ['projects', 'tasks', 'ints'],
   KEEP = [...SET, ...RUN, 'projects', 'tasks'],

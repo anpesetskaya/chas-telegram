@@ -255,6 +255,9 @@
         <div class="card" style="background:var(--sur)"><div class="opt"><span>{{t.scene}}</span><div class="seg"><sc-for list="{{scenes}}" as="o">
                 <button class="seg-btn" onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="background:{{o.bg}};color:{{o.ink}}">{{o.label}}</button>
           </sc-for></div></div>
+          <div class="opt"><span>{{t.dropFrom}}</span><div class="seg"><sc-for list="{{dropsFrom}}" as="o">
+                <button class="seg-btn" onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="background:{{o.bg}};color:{{o.ink}}">{{o.label}}</button>
+          </sc-for></div></div>
           <div class="opt"><span>{{t.theme}}</span><div class="seg"><sc-for list="{{themes}}" as="o">
                 <button class="seg-btn" onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="background:{{o.bg}};color:{{o.ink}}">{{o.label}}</button>
           </sc-for></div></div>

@@ -1,6 +1,9 @@
 // Все надписи: русский, беларуский, английский
 const L = { ru: 0, be: 1, en: 2 };
 const T = {
+  dropFrom: ['Откуда падает заработок', 'Адкуль падае заробак', 'Where earnings fall from'],
+  dropTop: ['Сверху', 'Зверху', 'From the top'],
+  dropMid: ['Из центра', 'З цэнтра', 'From the centre'],
   perH: ['в час', 'у гадзіну', 'per hour'],
   perT: ['за задачу', 'за задачу', 'per task'],
   perP: ['за проект', 'за праект', 'per project'],

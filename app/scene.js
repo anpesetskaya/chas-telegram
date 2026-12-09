@@ -1,4 +1,4 @@
-// ── Копилка: дождь из монет или капель. Яркие монеты заработаны, они ложатся в кучу ──
+// ── Копилка: заработанные монеты ложатся в кучу, капли поднимают воду. Дождь идёт только на заставке ──
 const jarEl = $('jar'),
   cv = jarEl.querySelector('canvas'),
   g = cv.getContext('2d');
@@ -38,7 +38,9 @@ let scene = 'coins',
   live = false,
   nextAt = 0,
   loud = 0;
-let head = 0,
+let storm = false, // дождь на заставке
+  middle = false, // монетка растёт в центре, иначе просто падает сверху
+  head = 0,
   fill = 0,
   rain = [],
   haze = [],
@@ -241,7 +243,9 @@ const under = () => {
     ? Math.max(0, ...[...own.children].filter((e) => !e.matches('.sky,.swap')).map((e) => e.offsetTop + e.offsetHeight))
     : 0;
 };
-const setBank = (kop, frac, on, mode, norm, tone, home) => {
+// нужно ли рисовать без остановки: дождь, растущая монетка или живая вода
+const lively = () => storm || (live && (middle || wet()));
+const setBank = (kop, frac, on, mode, norm, tone, home, mid, intro) => {
   if (KIND[3].a !== tone) {
     KIND[3].a = tone;
     if (W) wakeUp();
@@ -252,6 +256,8 @@ const setBank = (kop, frac, on, mode, norm, tone, home) => {
   }
   if (on && !live && W) wakeUp();
   fill = frac;
+  middle = mid;
+  storm = intro;
   live = on;
   part = kop / Math.max(100, norm * 100);
   if (mode !== scene) {
@@ -291,12 +297,12 @@ const setBank = (kop, frac, on, mode, norm, tone, home) => {
         }
         d++;
       }
-      while (d-- > 0) queue.push({ k: i, one: one && i === LOW });
+      while (d-- > 0) queue.push({ k: i, one: middle && one && i === LOW });
     });
     if (scene === 'water' && more && !calm.matches)
-      for (let i = one ? 1 : 14; i > 0; i--) queue.push({ drop: true, one });
+      for (let i = one ? 1 : 14; i > 0; i--) queue.push({ drop: true, one: middle && one });
     wakeUp();
-  } else if (!raf && W) live && !calm.matches ? wakeUp() : draw();
+  } else if (!raf && W) lively() && !calm.matches ? wakeUp() : draw();
 };
 const wakeUp = () => {
   still = 0;
@@ -398,7 +404,7 @@ const fresh = (d, y) => {
   return d;
 };
 const shower = (dt) => {
-  const want = live ? Math.max(12, Math.min(46, Math.round((W * H) / 8500))) : 0;
+  const want = storm ? Math.max(12, Math.min(46, Math.round((W * H) / 8500))) : 0;
   while (rain.length < want) rain.push(fresh({}, -30 - Math.random() * H));
   for (const d of rain) {
     d.y += d.vy * dt;
@@ -407,7 +413,7 @@ const shower = (dt) => {
     const end = wet() ? top(d.x) : H + d.r * 2;
     if (d.y > end) {
       if (wet()) hitWater(d.x, 16 + d.r * 3, 8);
-      if (live) fresh(d, -30 - Math.random() * 140);
+      if (storm) fresh(d, -30 - Math.random() * 140);
       else d.end = true;
     }
   }
@@ -520,7 +526,7 @@ const draw = () => {
     sea(0, '#2C86E6', amp);
   }
   // Следующая монетка набирает свои 10 копеек в середине: растёт, крутится и падает
-  if (live || fill > 0.02) {
+  if (middle && (live || fill > 0.02)) {
     const r = bigR() * (0.4 + 0.6 * Math.sqrt(fill)),
       turn = live && !calm.matches ? Math.abs(Math.cos(performance.now() / 620)) : 1;
     g.save();
@@ -619,7 +625,7 @@ const frame = (t) => {
   const fly = coins.some((c) => !c.b.isSleeping);
   if (held || queue.length || drops.length) quietAt = t + 7000;
   still = (!fly && !busy && !gone.length && !queue.length && !held) || t > quietAt ? still + 1 : 0;
-  if (still < 30 || live || rain.length) raf = requestAnimationFrame(frame);
+  if (still < 30 || lively() || rain.length) raf = requestAnimationFrame(frame);
   else for (const c of coins) Sleeping.set(c.b, true);
 };
 // Монетку можно взять и бросить, кучу тряхнуть, по воде провести пальцем
