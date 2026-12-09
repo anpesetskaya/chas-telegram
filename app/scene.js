@@ -257,6 +257,7 @@ const setBank = (kop, frac, on, mode, norm, tone, home, mid, intro) => {
   if (on && !live && W) wakeUp();
   fill = frac;
   middle = mid;
+  if (storm && !intro) rain = []; // знакомство закончилось: дождь не должен доигрывать на секундомере
   storm = intro;
   live = on;
   part = kop / Math.max(100, norm * 100);

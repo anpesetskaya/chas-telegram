@@ -482,6 +482,22 @@ class App {
       noTasks: !cks.length,
       real: !cp.none,
     };
+    // Запуск задачи прямо из списка: счёт идёт, открываем секундомер с монетками
+    const play = (k) => {
+      if (this.calm()) return;
+      host.hit('medium');
+      const same = s.selT === k.id;
+      this.put({
+        ...(same ? {} : { ints: this.flush(s), base: 0, baseM: 0 }),
+        selP: k.pid,
+        selT: k.id,
+        run: 'running',
+        segS: same && s.run === 'running' ? s.segS : this.now(),
+        sheet: null,
+        screen: 'timer',
+        stack: [],
+      });
+    };
     const tlist = cks
       .slice()
       .sort((a, b) => a.done - b.done)
@@ -489,8 +505,24 @@ class App {
         name: k.name,
         time: this.span(taskSecs(k.id)) + (k.plan ? ' / ' + this.span(k.plan * 3600) : ''),
         status: k.done ? t.done : t.active,
-        bg: k.done ? 'transparent' : c.tint,
-        ink: k.done ? c.mut : c.ink,
+        done: k.done,
+        live: !k.done,
+        ...(() => {
+          const on = s.selT === k.id && s.run === 'running',
+            hold = s.selT === k.id && s.run === 'paused';
+          return {
+            time:
+              this.span(taskSecs(k.id)) +
+              (k.plan ? ' / ' + this.span(k.plan * 3600) : '') +
+              (on ? ', ' + t.runNow : hold ? ', ' + t.pausedNow : ''),
+            noteInk: on ? c.acc : c.mut,
+            playLabel: on ? t.pauseT : t.playT,
+            playBg: on ? c.acc : c.hot,
+            playInk: on ? c.onAcc : INK,
+            icon: on ? 'M4 2h3.5v14H4zM10.5 2H14v14h-3.5z' : 'M5 2.5v13l11-6.5z',
+            play: () => (on ? pause() : play(k)),
+          };
+        })(),
         open: () =>
           this.go('taskForm', {
             curT: k.id,
@@ -610,8 +642,9 @@ class App {
         ...(s.stack[s.stack.length - 1] === 'timer' ? { sheet: 'pickT', pp: id } : {}),
       });
     };
-    const saveTask = () => {
+    const saveTask = (go) => {
       if (nameBad || numBad) return this.put({ form: { ...F, err: true } });
+      go = go === true && !F.done;
       const id = F.id ?? uid('t'),
         old = s.tasks.find((k) => k.id === id),
         v = {
@@ -657,6 +690,23 @@ class App {
           },
           ...s.ints,
         ];
+      if (go) {
+        const same = s.selT === id;
+        if (!F.id) x.ints = [...x.ints.filter((i) => !s.ints.includes(i)), ...this.flush(s)];
+        else if (!same && !x.base) x.ints = this.flush({ ...s, ints: x.ints });
+        host.hit('medium');
+        return this.put({
+          ...x,
+          ...(same ? {} : { base: 0, baseM: 0 }),
+          selP: F.pid,
+          selT: id,
+          run: 'running',
+          segS: this.now(),
+          sheet: null,
+          screen: 'timer',
+          stack: [],
+        });
+      }
       if (!F.id && s.stack[s.stack.length - 1] === 'timer' && !F.done) {
         const add = x.ints.filter((i) => !s.ints.includes(i));
         Object.assign(x, this.jump(s, F.pid, id));
@@ -1210,7 +1260,9 @@ class App {
             : is.projectForm
               ? [B(t.save, saveProject), B(t.cancel, () => this.pop({}))]
               : is.taskForm
-                ? [B(t.save, saveTask), B(t.cancel, () => this.pop({}))]
+                ? !F.done && !(s.selT === F.id && running)
+                  ? [B(t.saveGo, () => saveTask(true)), B(t.save, () => saveTask())]
+                  : [B(t.save, () => saveTask()), B(t.cancel, () => this.pop({}))]
                 : is.history
                   ? [B(t.addManual, () => addTime())]
                   : [];
