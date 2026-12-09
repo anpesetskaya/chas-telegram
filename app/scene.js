@@ -1,4 +1,4 @@
-// ── Копилка: монеты падают плашмя, капли наполняют воду ──
+// ── Копилка: дождь из монет или капель. Яркие монеты заработаны, они ложатся в кучу ──
 const jarEl = $('jar'),
   cv = jarEl.querySelector('canvas'),
   g = cv.getContext('2d');
@@ -35,11 +35,15 @@ let scene = 'coins',
   last = 0,
   acc = 0,
   still = 0,
-  fill = 0,
   live = false,
   nextAt = 0,
   loud = 0;
-let drops = [],
+let head = 0,
+  fill = 0,
+  rain = [],
+  haze = [],
+  hazeOf = '',
+  drops = [],
   bits = [],
   wave = [],
   waveV = [],
@@ -128,10 +132,10 @@ const pile = (q) => {
   }
   return out;
 };
-const bigR = () => Math.max(22, Math.min(90, Math.min(W, H) * 0.13)),
-  moldX = () => W / 2,
-  moldY = () => Math.max(6 + bigR(), H * 0.38),
-  room = () => Math.max(40, H - moldY() - bigR() * 1.3);
+// Куча и вода занимают не больше нижней половины, чтобы не закрывать цифры
+const bigR = () => Math.max(20, Math.min(64, Math.min(W, H) * 0.115)),
+  moldY = () => Math.min(H * 0.62, Math.max(H * 0.46, head + bigR() * 1.15 + 6)),
+  room = () => Math.max(50, H - moldY() - bigR() * 1.25);
 const scale = () => {
   const base = Math.max(1.2, Math.min(2.6, (W / 390) * 1.7)),
     area = pile(shown || 0).reduce((a, n, i) => a + n * 2 * KIND[i].r ** 2 * THICK, 0);
@@ -191,8 +195,8 @@ const spawn = (k, one) => {
     t = r * THICK,
     q = calm.matches,
     b = Bodies.rectangle(
-      q ? r + Math.random() * (W - 2 * r) : moldX() + (Math.random() - 0.5) * 6,
-      q ? H * 0.5 - coins.length * t * 1.5 : moldY(),
+      one && !q ? W / 2 : r + Math.random() * (W - 2 * r),
+      q ? H * 0.5 - coins.length * t * 1.5 : one ? moldY() : -r - Math.random() * 40,
       2 * r,
       t,
       {
@@ -203,14 +207,11 @@ const spawn = (k, one) => {
         restitution: 0.22,
         density: 0.002,
         sleepThreshold: 50,
-        angle: q ? 0 : (Math.random() - 0.5) * (one ? 0.5 : 1.6),
+        angle: q ? 0 : (Math.random() - 0.5) * 1.2,
       },
     );
-  Body.setVelocity(b, {
-    x: q ? 0 : (Math.random() - 0.5) * (one ? 2.6 : W / 38),
-    y: q ? 0 : one ? -1 : -Math.random() * 5,
-  });
-  Body.setAngularVelocity(b, q ? 0 : (Math.random() - 0.5) * (one ? 0.1 : 0.22));
+  Body.setVelocity(b, { x: q ? 0 : (Math.random() - 0.5) * 2, y: q ? 0 : one ? -1.5 : 5 });
+  Body.setAngularVelocity(b, q ? 0 : (Math.random() - 0.5) * 0.12);
   const c = {
     k,
     r,
@@ -218,9 +219,9 @@ const spawn = (k, one) => {
     b,
     age: 0,
     hit: false,
+    z0: one && !q ? bigR() / r : 1,
     phi: Math.PI / 2,
     spin: (Math.random() < 0.5 ? -1 : 1) * (7 + Math.random() * 5),
-    z0: one ? bigR() / r : 0.2,
     flat: q ? 1 : 0,
   };
   b.coin = c;
@@ -228,17 +229,28 @@ const spawn = (k, one) => {
   Composite.add(world, b);
 };
 const drip = (one) =>
-  drops.push({
-    x: moldX() + (one ? 0 : (Math.random() - 0.5) * W * 0.5),
-    y: moldY(),
-    vy: one ? 0 : -Math.random() * 160,
-    r: bigR() * (one ? 0.72 : 0.22 + Math.random() * 0.2),
-  });
-const setBank = (kop, frac, on, mode, norm, tone) => {
+  drops.push(
+    one
+      ? { x: W / 2, y: moldY(), vy: 0, r: bigR() * 0.72 }
+      : { x: 20 + Math.random() * (W - 40), y: -30, vy: 120, r: 13 + Math.random() * 5 },
+  );
+// где кончаются цифры: монетка растёт под ними
+const under = () => {
+  const own = jarEl.closest('.stage');
+  head = own
+    ? Math.max(0, ...[...own.children].filter((e) => !e.matches('.sky,.swap')).map((e) => e.offsetTop + e.offsetHeight))
+    : 0;
+};
+const setBank = (kop, frac, on, mode, norm, tone, home) => {
   if (KIND[3].a !== tone) {
     KIND[3].a = tone;
     if (W) wakeUp();
   }
+  if (hazeOf !== home) {
+    hazeOf = home;
+    haze = [0.42, 0.28, 0.12].map((m) => blend(m));
+  }
+  if (on && !live && W) wakeUp();
   fill = frac;
   live = on;
   part = kop / Math.max(100, norm * 100);
@@ -246,6 +258,7 @@ const setBank = (kop, frac, on, mode, norm, tone) => {
     scene = mode;
     shown = null;
     drops = [];
+    rain = [];
     bits = [];
     queue = [];
     wakeAll();
@@ -283,7 +296,7 @@ const setBank = (kop, frac, on, mode, norm, tone) => {
     if (scene === 'water' && more && !calm.matches)
       for (let i = one ? 1 : 14; i > 0; i--) queue.push({ drop: true, one });
     wakeUp();
-  } else if (!raf && W && (calm.matches || !live)) draw();
+  } else if (!raf && W) live && !calm.matches ? wakeUp() : draw();
 };
 const wakeUp = () => {
   still = 0;
@@ -352,6 +365,54 @@ const flow = (dt) => {
   bits = bits.filter((b) => !b.end && b.y < H + 20).slice(-160);
   return e || drops.length || bits.length;
 };
+// Дождь на заднем плане: приглушён к цвету фона, ближние монеты крупнее и быстрее
+const mix = (a, b, m) =>
+  '#' +
+  [1, 3, 5]
+    .map((i) =>
+      Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - m) + parseInt(b.slice(i, i + 2), 16) * m)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('');
+const blend = (m) => {
+  const k = KIND[4];
+  return {
+    a: mix(k.a, hazeOf, m),
+    b: mix(k.b, hazeOf, m),
+    e: mix(k.e, hazeOf, m),
+    ink: mix(k.ink, hazeOf, m),
+    water: mix('#8FD6FF', hazeOf, m),
+  };
+};
+const fresh = (d, y) => {
+  d.z = (Math.random() * 3) | 0;
+  d.r = [8, 11, 15][d.z] * Math.min(1.5, Math.max(1, W / 390)) * (wet() ? 0.42 : 1);
+  d.x = Math.random() * W;
+  d.y = y;
+  d.vy = [190, 270, 370][d.z] * (0.85 + Math.random() * 0.3) * (wet() ? 1.5 : 1);
+  d.phi = Math.random() * 6;
+  d.spin = (Math.random() < 0.5 ? -1 : 1) * (3 + Math.random() * 5);
+  d.a = (Math.random() - 0.5) * 1.4;
+  d.w = (Math.random() - 0.5) * 1.6;
+  return d;
+};
+const shower = (dt) => {
+  const want = live ? Math.max(12, Math.min(46, Math.round((W * H) / 8500))) : 0;
+  while (rain.length < want) rain.push(fresh({}, -30 - Math.random() * H));
+  for (const d of rain) {
+    d.y += d.vy * dt;
+    d.phi += d.spin * dt;
+    d.a += d.w * dt;
+    const end = wet() ? top(d.x) : H + d.r * 2;
+    if (d.y > end) {
+      if (wet()) hitWater(d.x, 16 + d.r * 3, 8);
+      if (live) fresh(d, -30 - Math.random() * 140);
+      else d.end = true;
+    }
+  }
+  rain = rain.filter((d) => !d.end);
+};
 const step = (dt) => {
   if (held) {
     const p = held.b.position,
@@ -384,7 +445,7 @@ const step = (dt) => {
   gone = gone.filter((x) => x.o > 0);
   for (const c of coins)
     if (c.b.position.y > H + 60 || c.b.position.x < -60 || c.b.position.x > W + 60) {
-      Body.setPosition(c.b, { x: W / 2, y: moldY() });
+      Body.setPosition(c.b, { x: W / 2, y: -20 });
       Body.setVelocity(c.b, { x: 0, y: 0 });
     }
 };
@@ -403,7 +464,7 @@ Events.on(eng, 'collisionStart', (ev) => {
       }
   }
 });
-const tear = (x, y, r, st = 1) => {
+const tear = (x, y, r, st = 1, flat = '') => {
   // капля с бликом
   g.beginPath();
   g.moveTo(x, y - r * 1.75 * st);
@@ -411,8 +472,9 @@ const tear = (x, y, r, st = 1) => {
   g.arc(x, y + r * 0.1, r, 0, Math.PI);
   g.bezierCurveTo(x - r, y - r * 0.55, x - r * 0.25, y - r * 1.05, x, y - r * 1.75 * st);
   g.closePath();
-  g.fillStyle = '#6CC8FF';
+  g.fillStyle = flat || '#6CC8FF';
   g.fill();
+  if (flat) return;
   g.save();
   g.clip();
   g.fillStyle = '#B9E7FF';
@@ -441,44 +503,49 @@ const draw = () => {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, W, H);
   const amp = level > 8 ? 2.2 : 0.6;
+  for (const d of rain) {
+    const k = haze[d.z];
+    if (wet()) {
+      tear(d.x, d.y, d.r, 1.25, k.water);
+      continue;
+    }
+    g.save();
+    g.translate(d.x, d.y);
+    g.rotate(d.a);
+    disc(k, d.r, d.r * Math.max(0.1, Math.abs(Math.sin(d.phi))), d.r * THICK);
+    g.restore();
+  }
   if (wet()) {
     sea(-5, '#57B8FA', amp);
     sea(0, '#2C86E6', amp);
   }
-  const on = live || fill > 0.02,
-    mx = moldX(),
-    my = moldY();
-  if (on && !solid()) {
-    const r = bigR() * 0.72 * (0.1 + 0.9 * Math.sqrt(fill)),
-      w = live && !calm.matches ? Math.sin(performance.now() / 170) * 0.05 : 0;
-    g.globalAlpha = live ? 1 : 0.6;
-    tear(mx, my, r * (1 + w), 1 - w * 2);
-    g.globalAlpha = 1;
-  }
-  // Монетка растёт из точки в середине и вращается вокруг вертикальной оси
-  if (on && solid()) {
-    const r = bigR() * (0.08 + 0.92 * Math.sqrt(fill)),
+  // Следующая монетка набирает свои 10 копеек в середине: растёт, крутится и падает
+  if (live || fill > 0.02) {
+    const r = bigR() * (0.4 + 0.6 * Math.sqrt(fill)),
       turn = live && !calm.matches ? Math.abs(Math.cos(performance.now() / 620)) : 1;
     g.save();
-    g.translate(mx, my);
+    g.translate(W / 2, moldY());
     g.globalAlpha = live ? 1 : 0.6;
-    g.rotate(Math.PI / 2);
-    const k = KIND[LOW],
-      ry = Math.max(0.04, turn) * r,
-      h = (r * 0.26 * Math.sqrt(1 - turn * turn)) / 2;
-    g.beginPath();
-    g.moveTo(-r, -h);
-    g.lineTo(-r, h);
-    g.ellipse(0, h, r, ry, 0, Math.PI, 0, true);
-    g.lineTo(r, -h);
-    g.ellipse(0, -h, r, ry, 0, 0, Math.PI, true);
-    g.closePath();
-    g.fillStyle = k.e;
-    g.fill();
-    g.translate(0, -h);
-    g.scale(1, ry / r);
-    g.rotate(-Math.PI / 2);
-    face(k, r, g);
+    if (wet()) tear(0, 0, r * 0.72);
+    else {
+      const k = KIND[LOW],
+        ry = Math.max(0.04, turn) * r,
+        h = (r * 0.26 * Math.sqrt(1 - turn * turn)) / 2;
+      g.rotate(Math.PI / 2);
+      g.beginPath();
+      g.moveTo(-r, -h);
+      g.lineTo(-r, h);
+      g.ellipse(0, h, r, ry, 0, Math.PI, 0, true);
+      g.lineTo(r, -h);
+      g.ellipse(0, -h, r, ry, 0, 0, Math.PI, true);
+      g.closePath();
+      g.fillStyle = k.e;
+      g.fill();
+      g.translate(0, -h);
+      g.scale(1, ry / r);
+      g.rotate(-Math.PI / 2);
+      face(k, r, g);
+    }
     g.restore();
   }
   for (const c of gone) {
@@ -492,12 +559,12 @@ const draw = () => {
   }
   for (const c of [...coins].sort((a, b) => b.b.position.y - a.b.position.y)) {
     const p = c.b.position,
-      z = c.z0 + (1 - c.z0) * Math.min(1, c.age / 0.4),
       open = Math.max(0.1, Math.abs(Math.sin(c.phi))),
       ry = c.r * (open * (1 - c.flat) + TILT * c.flat);
     g.save();
     g.translate(p.x, p.y);
     g.rotate(c.b.angle + (Math.cos(c.b.angle) < 0 ? Math.PI : 0));
+    const z = c.z0 + (1 - c.z0) * Math.min(1, c.age / 0.4);
     g.scale(z, z);
     disc(KIND[c.k], c.r, ry, c.t);
     g.restore();
@@ -522,9 +589,11 @@ const draw = () => {
 };
 const frame = (t) => {
   raf = 0;
+  if (!cv.isConnected || !cv.clientWidth) return;
   if (calm.matches && !held) {
     while (queue.length) spawn(queue.shift().k);
     level = levelTo;
+    rain = [];
     for (let i = 0; i < 360; i++) step(DT);
     bits = [];
     draw();
@@ -533,13 +602,16 @@ const frame = (t) => {
   if (queue.length && t >= nextAt) {
     const q = queue.shift();
     q.drop ? drip(q.one) : spawn(q.k, q.one);
-    nextAt = t + 75;
+    nextAt = t + 60;
   }
-  acc = Math.min(0.05, acc + (t - last) / 1000);
+  const dt = Math.min(0.05, Math.max(0, (t - last) / 1000));
+  acc = Math.min(0.05, acc + dt);
   last = t;
   let busy = 0;
+  const moving = held || coins.some((c) => !c.b.isSleeping) || gone.length;
+  shower(dt);
   while (acc >= DT) {
-    step(DT);
+    if (moving) step(DT);
     if (wet()) busy = flow(DT);
     acc -= DT;
   }
@@ -547,17 +619,9 @@ const frame = (t) => {
   const fly = coins.some((c) => !c.b.isSleeping);
   if (held || queue.length || drops.length) quietAt = t + 7000;
   still = (!fly && !busy && !gone.length && !queue.length && !held) || t > quietAt ? still + 1 : 0;
-  if (still < 30) raf = requestAnimationFrame(frame);
+  if (still < 30 || live || rain.length) raf = requestAnimationFrame(frame);
   else for (const c of coins) Sleeping.set(c.b, true);
 };
-// Пока секундомер идёт, монетка крутится, а вода дышит: около 30 кадров в секунду
-setInterval(() => {
-  if (live && !raf && W && !calm.matches && !document.hidden && cv.isConnected && cv.clientWidth) {
-    if (wet()) for (let i = 0; i < 4; i++) flow(DT);
-    draw();
-  }
-}, 33);
-
 // Монетку можно взять и бросить, кучу тряхнуть, по воде провести пальцем
 const at = (ev) => {
   const b = cv.getBoundingClientRect();

@@ -72,6 +72,9 @@
           </sc-for></div>
           <div class="note">{{f.typeHint}}</div></div>
         <label class="label">{{f.rateLabel}}<input class="field" value="{{f.rate}}" onChange="{{f.onRate}}" inputmode="decimal" placeholder="0" style="border-color:{{f.rateLine}}"></label>
+        <sc-if value="{{f.canRe}}">
+          <label class="row solo"><input type="checkbox" checked="{{f.re}}" onChange="{{f.onRe}}" style="width:22px;height:22px;margin:0;accent-color:var(--acc)"><span style="flex:1">{{t.recalc}}</span></label>
+        </sc-if>
         <sc-if value="{{f.rateErr}}">
           <div class="err" role="alert">{{t.badNumber}}</div>
         </sc-if>
@@ -84,6 +87,9 @@
         <label class="label">{{t.name}}<input class="field" value="{{f.name}}" onChange="{{f.onName}}" placeholder="{{t.taskPh}}" style="border-color:{{f.nameLine}}"></label>
         <sc-if value="{{f.nameErr}}">
           <div class="err" role="alert">{{t.needName}}</div>
+        </sc-if>
+        <sc-if value="{{f.canMove}}">
+          <button class="row solo" onClick="{{f.move}}"><span class="note">{{t.project}}</span><span style="flex:1;text-align:right">{{f.project}}</span><svg width="9" height="16" viewBox="0 0 9 16" fill="none" stroke="var(--mut)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M1.500 2l6 6l-6 6"></path></svg></button>
         </sc-if>
         <label class="label">{{t.desc}}<textarea class="field" value="{{f.desc}}" onChange="{{f.onDesc}}" rows="2" style="padding:12px 14px;resize:none"></textarea></label>
         <label class="label">{{t.tags}}<input class="field" value="{{f.tags}}" onChange="{{f.onTags}}" placeholder="{{t.tagsPh}}"></label>
@@ -98,6 +104,9 @@
         </div>
         <sc-if value="{{f.rateBelow}}">
           <label class="label">{{f.rateLabel}}<input class="field" value="{{f.rate}}" onChange="{{f.onRate}}" inputmode="decimal" placeholder="{{f.ratePh}}" style="border-color:{{f.rateLine}}"></label>
+        </sc-if>
+        <sc-if value="{{f.canRe}}">
+          <label class="row solo"><input type="checkbox" checked="{{f.re}}" onChange="{{f.onRe}}" style="width:22px;height:22px;margin:0;accent-color:var(--acc)"><span style="flex:1">{{t.recalc}}</span></label>
         </sc-if>
         <sc-if value="{{f.rateErr}}">
           <div class="err" role="alert">{{t.badNumber}}</div>
@@ -133,17 +142,21 @@
       </sc-if>
       <sc-if value="{{first}}">
         <div class="home">
-          <div class="dots" role="img" aria-label="{{ob.step}}"><sc-for list="{{ob.dots}}" as="d">
-              <span style="width:{{d.w}}px;background:{{d.bg}}"></span>
-          </sc-for></div>
-          <div class="well" data-raw="jar"></div>
+          <div class="stage">
+            <div class="sky" data-raw="jar"></div>
+            <div class="hello">
+              <div class="dots" role="img" aria-label="{{ob.step}}"><sc-for list="{{ob.dots}}" as="d">
+                  <span style="width:{{d.w}}px;background:{{d.bg}}"></span>
+              </sc-for></div>
+              <div class="langs"><sc-for list="{{langs}}" as="o">
+                  <button onClick="{{o.pick}}" aria-pressed="{{o.on}}">{{o.label}}</button>
+              </sc-for></div>
+            </div>
+          </div>
           <div class="say">
             <sc-if value="{{ob.one}}">
               <h1>{{t.ob1}}</h1>
               <p>{{t.ob1x}}</p>
-              <div class="langs"><sc-for list="{{langs}}" as="o">
-                  <button onClick="{{o.pick}}" aria-pressed="{{o.on}}">{{o.label}}</button>
-              </sc-for></div>
             </sc-if>
             <sc-if value="{{ob.two}}">
               <h1>{{t.qTitle}}</h1>
@@ -153,11 +166,14 @@
                 <p role="alert">{{t.badNumber}}</p>
               </sc-if>
             </sc-if>
-        </div></div>
+          </div>
+        </div>
       </sc-if>
       <sc-if value="{{notFirst}}">
         <div class="home">
           <h1 class="vh">{{t.timer}}</h1>
+          <div class="stage">
+          <div class="sky" data-raw="jar"></div>
           <button class="swap" onClick="{{sc.next}}" aria-label="{{sc.label}}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><sc-if value="{{sc.coins}}">
                 <path d="M12 5c4.400 0 8 1.300 8 3s-3.600 3-8 3s-8-1.300-8-3s3.600-3 8-3M4 8v4c0 1.700 3.600 3 8 3s8-1.300 8-3V8M4 12v4c0 1.700 3.600 3 8 3s8-1.300 8-3v-4"></path>
               </sc-if>
@@ -179,7 +195,7 @@
             <div role="status" class="long"><b>{{longText}}</b><button onClick="{{longFix}}">{{t.longFix}}</button>
               <button onClick="{{longOk}}">{{t.longOk}}</button></div>
           </sc-if>
-          <div class="well" data-raw="jar"></div>
+          </div>
           <div class="ctl" data-bar>
             <sc-if value="{{busy}}">
               <button class="side" onClick="{{stop}}"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="4" y="4" width="14" height="14" rx="3" fill="currentColor"></rect></svg>{{t.stop}}</button>
@@ -264,7 +280,7 @@
     <sc-if value="{{tabsOn}}">
       <nav style="flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:calc(62px + var(--sb));padding-bottom:var(--sb);box-sizing:border-box;background:{{nav.bg}};border-top:1px solid {{nav.line}}">
         <sc-for list="{{tabs}}" as="b">
-          <button onClick="{{b.go}}" aria-current="{{b.cur}}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;background:none;color:{{b.ink}};cursor:pointer;font:600 13px/1.2 'Golos Text',sans-serif"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{b.ink}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{b.d}}"></path></svg>{{b.label}}</button>
+          <button onClick="{{b.go}}" aria-current="{{b.cur}}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;background:none;color:{{b.ink}};cursor:pointer;font:600 13px/1.2 'Golos Text',sans-serif"><span class="pill" style="background:{{b.pill}}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{b.ink}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{b.d}}"></path></svg></span>{{b.label}}</button>
         </sc-for>
       </nav>
   </sc-if></main>
@@ -289,7 +305,7 @@
           </sc-if>
         </sc-if>
         <sc-if value="{{sh.day}}">
-          <div class="cols"><div class="stat"><span class="num">{{day.sum}}</span><span class="note">{{t.earned}}</span></div>
+          <div class="cols"><div class="stat"><span class="num">{{day.sum}}</span><span class="note">{{t.bankT}}</span></div>
             <div class="stat"><span class="num">{{day.time}}</span><span class="note">{{t.worked}}</span></div></div>
           <div class="stack"><div role="img" aria-label="{{t.dayTape}}" style="position:relative;height:32px;border-radius:8px;background:var(--tint);overflow:hidden"><sc-for list="{{tape}}" as="b">
                 <div style="position:absolute;top:0;bottom:0;left:{{b.l}}%;width:{{b.w}}%;min-width:4px;border-radius:4px;background:{{b.bg}}"></div>

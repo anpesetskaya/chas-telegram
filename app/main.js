@@ -34,11 +34,19 @@ const render = () => {
   document.documentElement.lang = s.lang;
   document.title = s.run ? v.tm.clock + ' Час' : 'Час: копилка фрилансера';
   host.paint(v, s);
-  const kop =
-    (v.demo ? Math.min(160, (Date.now() - demo0) / 140) : v.first ? 0 : Math.max(0, app.bank(s) * 100)) + 1e-6;
+  const kop = (v.demo ? (Date.now() - demo0) / 120 : v.first ? 0 : Math.max(0, app.bank(s) * 100)) + 1e-6;
   try {
+    under();
     size();
-    setBank(kop, (kop % 10) / 10, v.demo || (v.flows && !v.first), s.scene, s.def * 8, v.c.coin);
+    setBank(
+      kop,
+      (kop % 10) / 10,
+      v.demo || (v.flows && !v.first),
+      v.first ? 'coins' : s.scene,
+      s.def * 8,
+      v.c.coin,
+      v.c.home,
+    );
   } catch (err) {
     console.warn(err);
   }

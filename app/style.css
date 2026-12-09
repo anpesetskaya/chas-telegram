@@ -28,6 +28,13 @@ textarea {
 button {
   font-family: inherit;
 }
+p {
+  text-wrap: pretty;
+}
+h1,
+h2 {
+  text-wrap: balance;
+}
 :focus-visible {
   outline: 3px solid currentColor;
   outline-offset: -3px;
@@ -318,8 +325,9 @@ button {
 }
 .cols {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  gap: 12px 16px;
 }
 .stack {
   display: flex;
@@ -331,6 +339,7 @@ button {
   color: var(--acc);
 }
 .danger {
+  box-shadow: inset 0 0 0 1.5px currentColor;
   background: var(--badBg);
   color: var(--bad);
 }
@@ -345,6 +354,7 @@ button {
 }
 /* Главный экран: синий, монетка в середине, куча лежит на панели управления */
 .home {
+  isolation: isolate;
   position: relative;
   flex: 1;
   min-height: 0;
@@ -483,6 +493,7 @@ button {
 }
 .long {
   flex: none;
+  margin-top: 8px;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -510,10 +521,41 @@ button {
   background: #0e1b3d;
   color: #fff;
 }
-.well {
+.stage {
+  position: relative;
   flex: 1;
-  min-height: 90px;
+  min-height: 0;
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+/* дождь идёт за цифрами, нажатия мимо кнопок достаются монеткам */
+.sky {
+  position: absolute;
+  inset: 0;
+}
+.stage > :not(.sky) {
+  z-index: 1;
+}
+.stage > :not(.sky, .swap) {
+  position: relative;
+}
+.clock,
+.plan,
+.tip,
+.hello {
+  pointer-events: none;
+}
+.hello button {
+  pointer-events: auto;
+}
+.hello {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 14px 0 24px;
 }
 #jar {
   position: relative;
@@ -566,10 +608,8 @@ button {
   font-weight: 600;
 }
 .dots {
-  flex: none;
   display: flex;
   gap: 6px;
-  margin-top: 14px;
 }
 .dots span {
   height: 8px;
@@ -579,23 +619,24 @@ button {
   flex: none;
   width: 100%;
   max-width: 480px;
-  padding: 20px 24px 12px;
-  background: var(--home);
+  padding: 24px 24px 20px;
 }
 .say h1 {
   margin: 0;
-  font-size: 28px;
-  line-height: 1.15;
+  font-size: 32px;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 .say p {
-  margin: 10px 0 0;
+  margin: 12px 0 0;
+  font-size: 17px;
+  line-height: 1.45;
   color: var(--hmut);
+  text-wrap: pretty;
 }
 .langs {
   display: flex;
-  gap: 4px;
-  margin: 10px 0 0 -12px;
 }
 .langs button {
   min-width: 52px;
@@ -644,5 +685,31 @@ button {
   *::after {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* цифры читаются поверх дождя */
+.clock,
+.sum,
+.plan,
+.tip,
+.langs {
+  text-shadow:
+    0 0 3px var(--home),
+    0 0 10px var(--home),
+    0 0 18px var(--home);
+}
+
+.pill {
+  display: flex;
+  padding: 2px 14px;
+  border-radius: 14px;
+}
+.cols .stat:last-child {
+  min-width: 38%;
+}
+@media (max-width: 374px) {
+  .num {
+    font-size: 19px;
   }
 }

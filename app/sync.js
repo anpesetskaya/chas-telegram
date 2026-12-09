@@ -1,5 +1,5 @@
 // ── Сохранение: аккаунт Claude, копия в браузере. Правки с разных устройств сливаются по записям ──
-const SET = ['def', 'theme', 'lang', 'sound', 'haptic', 'remind', 'scene', 'shade'],
+const SET = ['def', 'theme', 'lang', 'sound', 'haptic', 'remind', 'scene', 'shade', 'seen'],
   RUN = ['selP', 'selT', 'run', 'base', 'baseM', 'segS', 'longOk'],
   LISTS = ['projects', 'tasks', 'ints'],
   KEEP = [...SET, ...RUN, 'projects', 'tasks'],
@@ -133,6 +133,7 @@ const arrive = (d) => {
 const fix = () => {
   const s = app.state;
   if (s.scene !== 'water') s.scene = 'coins';
+  if (s.projects.length || s.tasks.length) s.seen = true;
   if (s.run === 'running' && !s.segS) s.run = null;
   s.tasks = s.tasks.filter((k) => k.pid === 'none' || s.projects.some((p) => p.id === k.pid));
   const ids = new Set(s.tasks.map((k) => k.id));

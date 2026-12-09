@@ -107,11 +107,14 @@ const clk = (ms) => {
 };
 const two = (n) => String(n).padStart(2, '0');
 const toHM = (s) => two(Math.floor(s / 3600) % 24) + ':' + two(Math.floor(s / 60) % 60);
+let english = false;
 const num = (v) => {
-  const x = String(v ?? '')
+  let x = String(v ?? '')
     .trim()
-    .replace(/\s/g, '')
-    .replace(',', '.');
+    .replace(/\s/g, '');
+  // в английском запятая отделяет тысячи, в русском и беларуском дробь
+  if (english && /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(x)) x = x.replace(/,/g, '');
+  x = x.replace(',', '.');
   if (x === '') return 0;
   return /^\d+(\.\d+)?$/.test(x) && Number(x) <= 1e6 ? Number(x) : NaN;
 };
@@ -141,7 +144,8 @@ const BASE = {
   who: null,
   ob: 0,
   tour: false,
-  quick: '40',
+  quick: null,
+  seen: false,
   theme: null,
   lang: 'ru',
   sound: false,
@@ -195,6 +199,8 @@ class App {
     return d.getTime();
   }
   part(i, f) {
+    // старое время, внесённое при создании задачи, не относится ни к какому дню
+    if (i.old) return f > 0 ? 0 : i.dur;
     return i.dur != null ? (i.at >= f ? i.dur : 0) : Math.max(0, (i.e - Math.max(i.s, f)) / 1000);
   }
   jump(s, pid, tid) {
@@ -243,6 +249,16 @@ class App {
     const p = this.proj(s, k.pid);
     return p.type === 'fixed' ? 0 : (k.rate ?? p.rate);
   }
+  // Привести записи задач к оплате их проекта: force ставит текущую ставку, иначе меняется только вид оплаты
+  retype(s, ids, force) {
+    return s.ints.map((i) => {
+      if (!ids.includes(i.tid)) return i;
+      const k = s.tasks.find((x) => x.id === i.tid),
+        hourly = this.proj(s, k.pid).type === 'hour',
+        r = !hourly ? 0 : force ? this.rateOf(s, k) : i.r || this.rateOf(s, k);
+      return r === i.r ? i : { ...i, r };
+    });
+  }
   // Записать текущий отрезок в историю
   flush(s) {
     const n = this.seg(s);
@@ -260,17 +276,19 @@ class App {
   money(v) {
     const [a, b] = v.toFixed(2).split('.'),
       en = this.lang === 'en';
-    return a.replace(/\B(?=(\d{3})+$)/g, en ? ',' : ' ') + (en ? '.' : ',') + b + ' BYN';
+    return a.replace(/\B(?=(\d{3})+$)/g, en ? ',' : '\u00a0') + (en ? '.' : ',') + b + '\u00a0BYN';
   }
   rateNum(v) {
-    return (this.lang === 'en' ? String(v) : String(v).replace('.', ',')) + ' BYN';
+    const en = this.lang === 'en',
+      [a, b] = String(v).split('.');
+    return a.replace(/\B(?=(\d{3})+$)/g, en ? ',' : '\u00a0') + (b ? (en ? '.' : ',') + b : '') + '\u00a0BYN';
   }
   span(sec) {
     const u = { ru: ['ч', 'мин', 'с'], be: ['г', 'хв', 'с'], en: ['h', 'min', 's'] }[this.lang],
       h = Math.floor(sec / 3600),
       m = Math.floor(sec / 60) % 60;
-    if (sec > 0 && sec < 60) return Math.floor(sec) + ' ' + u[2];
-    return (h ? h + ' ' + u[0] : '') + (h && m ? ' ' : '') + (m || !h ? m + ' ' + u[1] : '');
+    if (sec > 0 && sec < 60) return Math.floor(sec) + '\u00a0' + u[2];
+    return (h ? h + '\u00a0' + u[0] : '') + (h && m ? ' ' : '') + (m || !h ? m + '\u00a0' + u[1] : '');
   }
   count(n) {
     if (this.lang === 'en') return n + (n === 1 ? ' task' : ' tasks');
@@ -321,7 +339,9 @@ class App {
     if (p.type === 'task') return k.rate ?? p.rate;
     const ks = s.tasks.filter((x) => x.pid === k.pid),
       open = ks.filter((x) => !x.done || x.id === k.id),
-      left = Math.max(0, p.rate - ks.reduce((a, x) => a + (x.done && x.id !== k.id ? x.paid || 0 : 0), 0)),
+      shut = ks.filter((x) => x.done && x.id !== k.id),
+      hourly = s.ints.reduce((a, i) => (shut.some((x) => x.id === i.tid) ? a + (len(i) / 3600) * (i.r || 0) : a), 0),
+      left = Math.max(0, p.rate - hourly - shut.reduce((a, x) => a + (x.paid || 0), 0)),
       sum = open.reduce((a, x) => a + (x.plan || 0), 0);
     return left * (sum ? (k.plan || 0) / sum : 1 / (open.length || 1));
   }
@@ -361,10 +381,12 @@ class App {
     return sum;
   }
   rateText(p) {
-    return this.t({ hour: 'hour', task: 'task1', fixed: 'fixed' }[p.type]) + ' ' + this.rateNum(p.rate);
+    return this.rateNum(p.rate) + ' ' + this.t({ hour: 'perH', task: 'perT', fixed: 'perP' }[p.type]);
   }
   renderVals() {
+    english = this.lang === 'en';
     const s = this.s,
+      quick = this.s.quick ?? String(this.s.def),
       theme = s.theme ?? host.theme(),
       c = palette(theme, s.shade),
       t = {};
@@ -382,7 +404,10 @@ class App {
     const is = {};
     for (const k of ['projects', 'project', 'projectForm', 'taskForm', 'history', 'timer', 'stats', 'profile'])
       is[k] = s.screen === k;
-    const taskSecs = (id) => s.ints.filter((i) => i.tid === id).reduce((a, i) => a + len(i), 0);
+    const taskSecs = (id) =>
+      this.all(s)
+        .filter((i) => i.tid === id)
+        .reduce((a, i) => a + len(i), 0);
     const openP = (id) => () => this.go('project', { cur: id });
     const mkP = () => {
       this.go('projectForm', {
@@ -409,15 +434,16 @@ class App {
         },
       });
     const rowsFor = (tid) =>
-      s.ints
+      this.all(s)
         .filter((i) => i.tid === tid)
         .sort((a, b) => when(b) - when(a))
         .map((i) => ({
           id: i.id,
           day: this.dayName(ago(when(i))),
-          range: i.dur != null ? t.manual : clk(i.s) + '–' + clk(i.e),
+          range: i.dur != null ? t.manual : clk(i.s) + '–' + (i.id ? clk(i.e) : '…'),
           dur: this.span(len(i)),
           edit: () => {
+            if (!i.id) return;
             const b = i.dur != null ? i.at - i.dur * 1000 : i.s,
               e = i.dur != null ? i.at : i.e;
             this.put({
@@ -487,6 +513,18 @@ class App {
     const F = s.form ?? { kind: 'p', name: '', type: 'hour', rate: '', tags: '', desc: '', plan: '', spent: '' },
       fp = F.kind === 't' ? this.proj(s, F.pid) : null,
       ty = fp ? fp.type : F.type;
+    const oldP = F.kind === 'p' && s.projects.find((p) => p.id === F.id),
+      oldT = F.kind === 't' && s.tasks.find((k) => k.id === F.id),
+      wasDone = !!oldT && oldT.done,
+      has = (ids) => this.all(s).some((i) => ids.includes(i.tid)),
+      pT = oldP ? s.tasks.filter((k) => k.pid === oldP.id).map((k) => k.id) : [],
+      canRe =
+        ty === 'hour' &&
+        ((!!oldP && oldP.type === 'hour' && num(F.rate) !== oldP.rate && has(pT)) ||
+          (!!oldT &&
+            oldT.pid === F.pid &&
+            (F.rate.trim() ? num(F.rate) : fp.rate) !== this.rateOf(s, oldT) &&
+            has([oldT.id])));
     const up = (k) => (e) => this.put({ form: { ...this.s.form, [k]: e.target.value } });
     const nameBad = !F.name.trim(),
       numBad = [F.rate, F.plan, F.spent].some((v) => Number.isNaN(num(v)));
@@ -523,6 +561,13 @@ class App {
       ),
       typeHint: { hour: t.hHour, task: t.hTask, fixed: t.hFixed }[ty],
       rateLabel: { hour: t.rHour, task: t.rTask, fixed: t.rFixed }[ty],
+      // ставка изменилась, а время уже записано
+      canRe,
+      re: !!F.re,
+      onRe: () => this.put({ form: { ...F, re: !F.re } }),
+      canMove: F.kind === 't' && !F.done && !wasDone,
+      project: fp ? fp.name : '',
+      move: () => this.put({ sheet: 'moveP' }),
       ratePh: fp ? String(fp.rate) : '0',
       isNew: !F.id,
       isEdit: !!F.id,
@@ -541,8 +586,23 @@ class App {
     const saveProject = () => {
       if (nameBad || numBad) return this.put({ form: { ...F, err: true } });
       const v = { name: F.name.trim(), client: (F.client ?? '').trim(), type: F.type, rate: num(F.rate), tags: F.tags };
-      if (F.id)
-        return this.pop({ ...this.cut(s), projects: s.projects.map((p) => (p.id === F.id ? { ...p, ...v } : p)) });
+      if (F.id) {
+        const cut = this.cut(s),
+          z = { ...s, ...cut, projects: s.projects.map((p) => (p.id === F.id ? { ...p, ...v } : p)) },
+          mine = z.tasks.filter((k) => k.pid === F.id),
+          open = mine.filter((k) => !k.done).map((k) => k.id);
+        if (oldP.type !== v.type) z.ints = this.retype(z, open, false);
+        else if (canRe && F.re) z.ints = this.retype(z, pT, true);
+        else if (v.type === 'fixed' && v.rate !== oldP.rate) {
+          // вся работа уже сдана или новая сумма меньше полученной: пересчитать доли
+          const got = mine.reduce((a, k) => a + (k.done ? k.paid || 0 : 0), 0);
+          if (got && (!open.length || v.rate < got))
+            z.tasks = z.tasks.map((k) =>
+              k.pid === F.id && k.done ? { ...k, paid: ((k.paid || 0) * v.rate) / got } : k,
+            );
+        }
+        return this.pop({ ...cut, ints: z.ints, tasks: z.tasks, projects: z.projects });
+      }
       const id = uid('p');
       this.pop({
         projects: [...s.projects, { id, ...v }],
@@ -572,6 +632,17 @@ class App {
         const z = { ...s, tasks: x.tasks };
         x.tasks = x.tasks.map((k) => (k.id === id ? { ...k, paid: this.price(z, k) } : k));
       }
+      if (old) {
+        const z = { ...s, tasks: x.tasks, ints: x.ints };
+        if (old.pid !== F.pid) {
+          x.ints = this.retype(z, [id], true);
+          if (s.selT === id) x.selP = F.pid;
+        } else if (old.done && !F.done) x.ints = this.retype(z, [id], false);
+        else if (canRe && F.re) x.ints = this.retype(z, [id], true);
+        // исправили цену уже завершённой задачи
+        if (old.done && F.done && ty === 'task' && v.rate !== old.rate)
+          x.tasks = x.tasks.map((k) => (k.id === id ? { ...k, paid: v.rate ?? fp.rate } : k));
+      }
       if (F.id && F.done && s.selT === id) Object.assign(x, { run: null, base: 0, baseM: 0, selT: null });
       if (!F.id && num(F.spent) > 0)
         x.ints = [
@@ -579,6 +650,7 @@ class App {
             id: uid('i'),
             tid: id,
             at: this.now(),
+            old: true,
             dur: Math.round(num(F.spent) * 3600),
             r: ty === 'hour' ? (v.rate ?? fp.rate) : 0,
           },
@@ -610,7 +682,7 @@ class App {
       paused = s.run === 'paused',
       busy = running || paused;
     const acts = sp ? s.tasks.filter((k) => k.pid === sp.id && !k.done) : [],
-      total = sk ? taskSecs(sk.id) + seg : 0,
+      total = sk ? taskSecs(sk.id) : 0,
       realSess = s.base + seg,
       planS = sk ? (sk.plan || 0) * 3600 : 0,
       pct = planS ? Math.round((total / planS) * 100) : 0,
@@ -701,10 +773,10 @@ class App {
       if (skip && (Q.edit || Q.tour)) return this.put({ sheet: null, tour: false, ob: 0 });
       const name = skip ? '' : Q.task.trim(),
         cl = skip ? '' : Q.client.trim(),
-        v = num(s.quick);
+        v = num(quick);
       let projects = s.projects,
         def = s.def;
-      if (!projects.length && !s.tasks.length && v > 0) def = v;
+      if (!s.seen && v > 0) def = v;
       const own = projects.find((x) => x.id === Q.pid);
       let p = skip
         ? own
@@ -713,19 +785,26 @@ class App {
             ? own
             : projects.find((x) => low(x.client) === low(cl) || low(x.name) === low(cl))
           : projects.find((x) => T.qP.includes(x.name));
+      if (!cl && (Q.edit || Q.pid === 'none')) p = own ?? this.proj(s, 'none');
       if (!p) p = cl ? null : projects.find((x) => T.qP.includes(x.name));
       if (!p) {
         p = { id: uid('p'), name: cl || t.qP, client: cl, type: 'hour', rate: def, tags: '' };
         projects = [...projects, p];
       }
       if (Q.edit) {
-        const z = this.cut(s);
+        const cut = this.cut(s),
+          was = s.tasks.find((k) => k.id === Q.edit),
+          tasks = s.tasks.map((k) =>
+            k.id === Q.edit ? { ...k, pid: p.id, name: name || k.name, skip: !name && k.skip } : k,
+          ),
+          z = { ...s, ...cut, projects, tasks };
         return this.put({
-          ...z,
+          ...cut,
           sheet: null,
           projects,
+          tasks,
           selP: s.selT === Q.edit ? p.id : s.selP,
-          tasks: s.tasks.map((k) => (k.id === Q.edit ? { ...k, pid: p.id, name: name || k.name, skip: !name } : k)),
+          ints: was.pid === p.id ? z.ints : this.retype(z, [Q.edit], true),
         });
       }
       const k = {
@@ -742,6 +821,7 @@ class App {
         },
         on = running || Q.go;
       this.put({
+        seen: true,
         ints: this.flush(s),
         def,
         projects,
@@ -758,8 +838,14 @@ class App {
         segS: on ? this.now() : 0,
       });
     };
-    const chips = [...new Set(s.projects.map((x) => whoP(x.id)).filter(Boolean))]
-      .filter((x) => low(x) !== low(Q.client))
+    // у заказчика может быть несколько проектов с разной оплатой
+    const chips = s.projects
+      .filter((p) => whoP(p.id) && !(p.id === Q.pid && low(whoP(p.id)) === low(Q.client)))
+      .map((p) => {
+        const n = whoP(p.id),
+          many = s.projects.filter((x) => low(whoP(x.id)) === low(n)).length > 1;
+        return { id: p.id, n, label: many && p.name !== n ? n + ': ' + p.name : n };
+      })
       .slice(0, 4);
     const wh = {
       task: Q.task,
@@ -774,9 +860,12 @@ class App {
       label: Q.edit ? t.save : t.whoGo,
       fresh: !Q.edit,
       edit: !!Q.edit,
-      other: set({ sheet: 'pickT', pp: null }),
+      other: set({ sheet: 'pickP', pp: null }),
       hasChips: chips.length > 0,
-      chips: chips.map((n) => ({ n, pick: () => this.put({ who: { ...this.s.who, client: n } }) })),
+      chips: chips.map((h) => ({
+        n: h.label,
+        pick: () => this.put({ who: { ...this.s.who, client: h.n, pid: h.id } }),
+      })),
     };
     const start = () =>
         !sk ? ask({}) : !this.calm() && (host.hit('medium'), 1) && this.put({ run: 'running', segS: this.now() }),
@@ -836,7 +925,7 @@ class App {
     }
     const fut = te > this.now() + 6e4,
       okT = te > ts && !fut;
-    const hit = okT && s.ints.find((i) => i.dur == null && i.id !== I.id && i.s < te - 6e4 && i.e > ts + 6e4);
+    const hit = okT && this.all(s).find((i) => i.dur == null && i.id !== I.id && i.s < te - 6e4 && i.e > ts + 6e4);
     const iv = {
       hit: !!hit,
       hitText: hit
@@ -860,7 +949,7 @@ class App {
     const saveTime = () => {
       if (!okT) return;
       const k = s.tasks.find((x) => x.id === I.tid),
-        v = { s: ts, e: te, dur: undefined, at: undefined };
+        v = { s: ts, e: te, dur: undefined, at: undefined, old: undefined };
       this.put({
         sheet: null,
         ints: I.id
@@ -911,15 +1000,17 @@ class App {
         ),
       });
     };
-    const listP = s.sheet === 'pickP',
+    const moving = s.sheet === 'moveP',
+      listP = s.sheet === 'pickP' || moving,
       pp = s.pp ?? s.selP,
       ppT = s.tasks.filter((k) => k.pid === pp && !k.done),
       rows = listP
         ? [...s.projects, this.proj(s, 'none')].map((p) => ({
             name: p.name,
             sub: this.rateText(p),
-            on: p.id === s.selP,
-            pick: () => this.put({ sheet: 'pickT', pp: p.id }),
+            on: p.id === (moving ? F.pid : s.selP),
+            pick: () =>
+              this.put(moving ? { sheet: null, form: { ...F, pid: p.id, re: false } } : { sheet: 'pickT', pp: p.id }),
           }))
         : ppT.map((k) => ({
             name: k.name,
@@ -957,6 +1048,7 @@ class App {
       title:
         {
           pickP: t.chooseP,
+          moveP: t.chooseP,
           pickT: t.chooseT,
           day: t.today,
           who: t.whoT,
@@ -967,7 +1059,7 @@ class App {
       has: rows.length > 0,
       none: !rows.length,
       rows,
-      add: () => (listP ? mkP() : ask({ pid: pp, client: whoP(pp), go: running })),
+      add: () => (listP ? mkP() : ask({ pid: pp, client: whoP(pp) })),
       addLabel: listP ? t.createProject : t.createTask,
       time: s.sheet === 'time',
       pickDay: true,
@@ -1042,6 +1134,7 @@ class App {
     ].map(([id, label, d]) => ({
       label,
       d,
+      pill: s.screen === id ? (onHome ? c.hbtn : c.tint) : 'transparent',
       ink: onHome ? (s.screen === id ? c.hot : c.hmut) : s.screen === id ? c.acc : c.mut,
       cur: s.screen === id ? 'page' : false,
       go: () => {
@@ -1051,13 +1144,13 @@ class App {
     }));
     const pays = sk && this.proj(s, sk.pid).type !== 'hour',
       tip = pays ? (!sk.plan ? t.needPlan : total >= planS ? t.planFull : '') : '',
-      qBad = !(num(s.quick) > 0);
+      qBad = !(num(quick) > 0);
     const quickGo = () => {
       if (qBad) return;
-      if (s.tour) this.put({ def: num(s.quick) });
+      if (s.tour) this.put({ def: num(quick) });
       ask({ pid: null, client: '', tour: s.tour });
     };
-    const empty = !s.projects.length && !sk,
+    const empty = !s.projects.length && !sk && !s.seen,
       wait = empty && s.store === 'wait' && !s.tour,
       first = s.tour || (empty && !wait),
       stepN = s.sheet === 'who' ? 2 : s.ob;
@@ -1090,7 +1183,9 @@ class App {
       ? []
       : s.sheet
         ? sh.list
-          ? [B(sh.addLabel, sh.add)]
+          ? moving
+            ? [no]
+            : [B(sh.addLabel, sh.add)]
           : sh.who
             ? [B(wh.label, wh.ok), wh.fresh ? B(t.skip, wh.skip) : B(t.other, wh.other)]
             : sh.time
@@ -1101,7 +1196,14 @@ class App {
                   ? [...(sk ? [B(t.addManual, () => addTime())] : []), B(t.share, share)]
                   : []
         : is.timer && first
-          ? [B(t.next, s.ob ? quickGo : () => this.put({ ob: 1 }), !s.ob || !qBad)]
+          ? [
+              B(t.next, s.ob ? quickGo : () => this.put({ ob: 1 }), !s.ob || !qBad),
+              ...(s.ob
+                ? [B(t.backW, () => this.put({ ob: 0 }))]
+                : s.tour
+                  ? [B(t.cancel, () => this.put({ tour: false, ob: 0 }))]
+                  : []),
+            ]
           : is.project
             ? [B(t.addTask, () => mkT(cp.id))]
             : is.projectForm
@@ -1128,7 +1230,7 @@ class App {
       is,
       keys,
       goBack,
-      backBar: !root || (is.timer && first),
+      backBar: !root,
       day,
       nav,
       openDay: set({ sheet: 'day' }),
@@ -1137,8 +1239,8 @@ class App {
           ? s.tasks.some((k) => !k.done)
             ? this.put({ sheet: 'pickP', pp: null })
             : ask({})
-          : sk.skip
-            ? ask({ edit: sk.id, pid: sk.pid, client: whoP(sk.pid) })
+          : sk.skip || T.qP.includes(sp?.name)
+            ? ask({ edit: sk.id, task: sk.skip ? '' : sk.name, pid: sk.pid, client: whoP(sk.pid) })
             : this.put({ sheet: 'pickP', pp: null }),
       me: { on: !!who, name: who, nick: U?.username ? '@' + U.username : '', ini: [...who][0] || '' },
       switches: [
@@ -1164,7 +1266,7 @@ class App {
       jar: { sum: this.money(this.bank(s)), tip },
       first,
       wait,
-      notFirst: !empty && !s.tour,
+      notFirst: !first && !wait,
       demo: is.timer && first,
       ob: {
         one: s.ob === 0,
@@ -1185,7 +1287,7 @@ class App {
       tipOn: !!tip,
       tip,
       q: {
-        val: s.quick,
+        val: quick,
         on: (e) => this.put({ quick: e.target.value }),
         go: quickGo,
         key: (e) => {
@@ -1256,13 +1358,15 @@ class App {
       busy,
       pickP: set({ sheet: 'pickP', pp: null }),
       pickT: () =>
-        sk?.skip ? ask({ edit: sk.id, pid: sk.pid, client: whoP(sk.pid) }) : this.put({ sheet: 'pickT', pp: null }),
+        sk?.skip
+          ? ask({ edit: sk.id, task: sk.skip ? '' : sk.name, pid: sk.pid, client: whoP(sk.pid) })
+          : this.put({ sheet: 'pickT', pp: null }),
       wh,
       start,
       pause,
       stop,
       askFinish: set({ dlg: 'finish' }),
-      openRate: () => this.put({ sheet: 'rate', rt: { val: String(s.def), mode: 'all', sel: [] } }),
+      openRate: () => this.put({ sheet: 'rate', rt: { val: String(s.def), mode: 'new', sel: [] } }),
       defRate: this.rateNum(s.def),
       periods: opt(
         [

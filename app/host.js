@@ -24,7 +24,8 @@ const host = (() => {
     tT = 0,
     tN = 0,
     tone = null,
-    install = null;
+    install = null,
+    guard = false;
 
   // ── CloudStorage: значение до 4096 символов, поэтому документ режем на части.
   // Сначала пишем части новой версии, потом заголовок, потом убираем старые: обрыв не портит данные.
@@ -100,6 +101,7 @@ const host = (() => {
     const id = JSON.stringify([
       keys.map((k) => [k.text, k.ok]),
       !!v.goBack,
+      !!(state.sheet || state.dlg),
       v.backBar,
       col,
       state.lang,
@@ -160,8 +162,10 @@ const host = (() => {
       }
       if (!real) {
         const t = el('top');
+        const dim = !!(state.sheet || state.dlg);
         t.hidden = !v.backBar;
-        t.style.color = home ? '#FFFFFF' : v.c.ink;
+        t.style.background = dim ? 'rgba(8,8,20,.6)' : '';
+        t.style.color = home || dim ? '#FFFFFF' : v.c.ink;
         el('tBack').textContent = v.goBack ? v.t.backW : '';
       }
     }
@@ -228,6 +232,12 @@ const host = (() => {
       state = s;
       bars(v);
       ask(v);
+      // кнопка «Назад» браузера и телефона возвращает на шаг, а не закрывает приложение
+      if (!real && H.back && !guard)
+        wrap(() => {
+          history.pushState({ chas: 1 }, '');
+          guard = true;
+        });
     },
     canBuzz: real || (!!navigator.vibrate && matchMedia('(pointer:coarse)').matches),
     hit(k) {
@@ -338,6 +348,12 @@ const host = (() => {
       el('kMain').onclick = () => press(0);
       el('kSec').onclick = () => press(1);
       el('tBack').onclick = () => H.back?.();
+      if (!real)
+        addEventListener('popstate', () => {
+          if (!guard) return;
+          guard = false;
+          H.back ? H.back() : history.back();
+        });
       if (!real) {
         // обычный сайт: предложить установку и попросить браузер не удалять данные
         addEventListener('beforeinstallprompt', (e) => {
