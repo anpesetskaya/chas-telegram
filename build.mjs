@@ -1,5 +1,7 @@
 // Собирает приложение из app/ и static/ в public/. Запускается сама перед «npm start» и «npm run deploy».
-// node build.mjs --preview дополнительно делает dist/preview.html: один файл, который открывается без Telegram.
+// node build.mjs --web делает dist/web: обычный сайт, который можно установить на телефон (его выкладывает GitHub Pages).
+// node build.mjs --preview делает dist/preview.html: всё в одном файле.
+import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync, readdirSync } from 'node:fs';
 
 const root = new URL('.', import.meta.url);
@@ -46,6 +48,56 @@ ${body}
 </html>
 `,
 );
+
+if (process.argv.includes('--web')) {
+  rmSync(new URL('dist/web', root), { recursive: true, force: true });
+  mkdirSync(new URL('dist', root), { recursive: true });
+  cpSync(new URL('public', root), new URL('dist/web', root), { recursive: true });
+  cpSync(new URL('app/web', root), new URL('dist/web', root), { recursive: true });
+  const css = fonts + read('app/style.css') + read('app/preview.css');
+  write('dist/web/style.css', css);
+  const html = `<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Час: копилка фрилансера</title>
+<meta name="description" content="Секундомер фрилансера: работаете, а монетки копятся.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1442be">
+<meta name="apple-mobile-web-app-title" content="Час">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+${body}
+<script src="matter.min.js"></script>
+<script src="app.js"></script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+</body>
+</html>
+`;
+  write('dist/web/index.html', html);
+  // Новая версия кэша при каждом изменении
+  const ver = createHash('sha256')
+    .update(html + css + js)
+    .digest('hex')
+    .slice(0, 10);
+  const files = [
+    './',
+    'style.css',
+    'app.js',
+    'matter.min.js',
+    'manifest.webmanifest',
+    'icons/icon-192.png',
+    ...readdirSync(new URL('static/fonts', root)).map((f) => 'fonts/' + f),
+  ];
+  write(
+    'dist/web/sw.js',
+    read('app/web/sw.js').replace('__VERSION__', ver).replace("['__FILES__']", JSON.stringify(files)),
+  );
+}
 
 if (process.argv.includes('--preview')) {
   mkdirSync(new URL('dist', root), { recursive: true });

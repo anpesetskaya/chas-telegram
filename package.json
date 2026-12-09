@@ -7,7 +7,7 @@
   },
   "scripts": {
     "start": "wrangler dev",
-    "build": "node build.mjs --preview",
+    "build": "node build.mjs --web --preview",
     "test": "node --test",
     "format": "prettier --write \"{app,server,test}/**/*.{js,css}\" \"*.mjs\"",
     "kv": "wrangler kv namespace create TIMERS --binding TIMERS --update-config",
